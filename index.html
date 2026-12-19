@@ -189,7 +189,7 @@ function tick(){const n=Date.now();let ch=false,urg=false;
 function resultsV(){const L=db.matches.filter(m=>m.done&&m.lg).sort((x,y)=>y.end-x.end).slice(0,30);return L.length?L.map(m=>`<div class="card"><div class="m"><div style="display:flex;align-items:center;gap:10px">${crest(m.h)}<div style="flex:1"><b>${e(m.h)}</b> vs <b>${e(m.a)}</b><br><small class="mu" style="display:inline-flex;align-items:center;gap:5px">${lgLogo(m.lg,14)}${m.lg}</small></div>${crest(m.a)}</div><b style="font-size:20px">${m.res.h} : ${m.res.a}</b></div></div>`).join(''):'<div class="card">No results yet – virtual matches finish within a minute or two.</div>'}
 db.matches.filter(m=>!m.done&&!m.ev).forEach(m=>plan(m,R(8,60)*1000));
 for(const lg in LEAGUES){if(!LEAGUES[lg].length)continue;const c=db.matches.filter(m=>!m.done&&m.lg===lg&&m.ko>Date.now()).length;for(let i=c;i<8;i++)addOne(lg,R(8,200)*1000)}save();
-let tab='matches',slip=[],adminTab='overview',flt='All';
+let tab='matches',slip=[],adminTab='overview',flt='All';let mkt='1X2',tf=0,detailId=null;
 const user=()=>db.users.find(u=>u.id===db.uid),isAdmin=()=>sessionStorage.sbadm==='1';
 const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2500)};
 const LBL={'1':'Home','X':'Draw','2':'Away',O:'Over 2.5',U:'Under 2.5'};
@@ -235,14 +235,14 @@ function deposit(){const u=user(),amt=+$('#amt').value;if(!(amt>=5))return toast
 /* ---------- USER VIEWS ---------- */
 
 function fixtures(){
- const n=Date.now(),allUp=db.matches.filter(m=>m.real&&m.state==='pre'&&m.ko>n&&(!window.sportF||window.sportF==='all'||(m.sport||'soccer')===window.sportF)).sort((a,b)=>a.ko-b.ko),up=allUp.filter(m=>m.ko<n+(window.fixDays||31)*864e5);
+ const n=Date.now(),allUp=db.matches.filter(m=>m.real&&m.state==='pre'&&m.ko>n).sort((a,b)=>a.ko-b.ko),up=allUp.filter(m=>m.ko<n+(window.fixDays||31)*864e5);
  if(!up.length)return '<div class="card">Loading future fixtures…</div>';
  const days={};up.forEach(m=>{const k=new Date(m.ko).toDateString();(days[k]=days[k]||[]).push(m)});
  const label=k=>{const t=new Date();t.setHours(0,0,0,0);const diff=Math.round((new Date(k)-t)/864e5);
   return diff===0?'Today':diff===1?'Tomorrow':new Date(k).toLocaleDateString([],{weekday:'long',day:'numeric',month:'long',year:'numeric'})};
- let h=`<h2 class="sec">Future matches (${allUp.length})</h2><p class="mu">Today to 6 months ahead. Tap odds to bet.</p><div class="chips">${[['all','All sports'],['soccer','⚽ Football'],['basketball','🏀 Basketball'],['football','🏈 NFL'],['baseball','⚾ Baseball'],['hockey','🏒 Hockey'],['tennis','🎾 Tennis'],['mma','🥊 UFC'],['golf','⛳ Golf'],['racing','🏎 F1']].map(x=>`<button class="${(window.sportF||'all')===x[0]?'on':''}" onclick="window.sportF='${x[0]}';render()">${x[1]}</button>`).join('')}</div>`;
+ let h=`<h2 class="sec">Future matches (${allUp.length})</h2><p class="mu">Today to 6 months ahead. Tap odds to bet.</p>`;
  Object.keys(days).forEach((k,idx)=>{
-  const rows=days[k].map(m=>{ensureOdds(m);return `<div class="srow" style="grid-template-columns:52px 1fr auto"><span class="min" style="color:var(--g)">${new Date(m.ko).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false})}</span><span class="tm2" style="cursor:pointer" onclick="detailId=${m.id};tab='match';render();scrollTo(0,0)">${crest(m.h,18)} ${e(m.h)}<br>${crest(m.a,18)} ${e(m.a)}<br><small class="mu">${m.lg}</small></span><span style="display:flex;gap:5px">${((m.sport||'soccer')==='soccer'?['1','X','2']:['1','2']).map(p=>`<button style="background:${slip.some(x=>x.mid===m.id&&x.pick===p)?'#00a651':'#edf3ee'};color:${slip.some(x=>x.mid===m.id&&x.pick===p)?'#fff':'#065f2e'};border:0;border-radius:6px;padding:9px 10px;font:inherit;font-weight:700;cursor:pointer" onclick="toggle(${m.id},'${p}')">${m.odds[p].toFixed(2)}</button>`).join('')}</span></div>`}).join('');
+  const rows=days[k].map(m=>{ensureOdds(m);return `<div class="srow" style="grid-template-columns:52px 1fr auto"><span class="min" style="color:var(--g)">${new Date(m.ko).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false})}</span><span class="tm2" style="cursor:pointer" onclick="detailId=${m.id};tab='match';render();scrollTo(0,0)">${crest(m.h,18)} ${e(m.h)}<br>${crest(m.a,18)} ${e(m.a)}<br><small class="mu">${m.lg}</small></span><span style="display:flex;gap:5px">${['1','X','2'].map(p=>`<button style="background:${slip.some(x=>x.mid===m.id&&x.pick===p)?'#00a651':'#edf3ee'};color:${slip.some(x=>x.mid===m.id&&x.pick===p)?'#fff':'#065f2e'};border:0;border-radius:6px;padding:9px 10px;font:inherit;font-weight:700;cursor:pointer" onclick="toggle(${m.id},'${p}')">${m.odds[p].toFixed(2)}</button>`).join('')}</span></div>`}).join('');
   h+=`<details class="fold" ${idx<2?'open':''}><summary><b>${label(k)} (${days[k].length})</b><span class="foldhint">Tap to expand ▾</span></summary><div class="sheet">${rows}</div></details>`;
  });
  if(allUp.length>up.length)h+=`<button class="btn w" onclick="window.fixDays=(window.fixDays||31)+31;render()">Show next month (${allUp.length-up.length} more matches)</button>`;
@@ -427,17 +427,17 @@ function buildHero(){const h=$('#hero');h.innerHTML=`<div class="hs">${SL.map((s
  let k=0;setInterval(()=>{const a=h.querySelectorAll('.sl'),d=h.querySelectorAll('.dots i');a[k].classList.remove('on');d[k].classList.remove('on');k=(k+1)%a.length;a[k].classList.add('on');d[k].classList.add('on')},4000)}
 
 /* ===== REAL LIVE FEED (ESPN scoreboard) ===== */
-const FEED={'Premier League':'soccer/eng.1','La Liga':'soccer/esp.1','Serie A':'soccer/ita.1','Bundesliga':'soccer/ger.1','Ligue 1':'soccer/fra.1','Ghana Premier League':'soccer/gha.1','🏀 NBA':'basketball/nba','🏀 WNBA':'basketball/wnba','🏀 NCAA Basketball':'basketball/mens-college-basketball','🏀 NCAA Women':'basketball/womens-college-basketball','🏈 NFL':'football/nfl','🏈 College Football':'football/college-football','⚾ MLB Baseball':'baseball/mlb','🏒 NHL Hockey':'hockey/nhl','🎾 ATP Tennis':'tennis/atp','🎾 WTA Tennis':'tennis/wta','⛳ PGA Golf':'golf/pga','🥊 UFC':'mma/ufc','🏎 Formula 1':'racing/f1'};
+const FEED={'Premier League':'eng.1','La Liga':'esp.1','Serie A':'ita.1','Bundesliga':'ger.1','Ligue 1':'fra.1','Ghana Premier League':'gha.1'};
 const amDec=v=>{v=+v;if(!v)return null;return +(v>0?1+v/100:1+100/Math.abs(v)).toFixed(2)};
 async function loadFeed(far){
  const fmt=d=>d.toISOString().slice(0,10).replace(/-/g,'');
- const ranges=[],chunks=far?6:1,step=far?31:7;
- for(let i=0;i<chunks;i++){const a=new Date(Date.now()+(i*step-1)*864e5),b=new Date(Date.now()+((i+1)*step-1)*864e5);ranges.push(fmt(a)+'-'+fmt(b))}
+ const ranges=[],chunks=far?26:1;
+ for(let i=0;i<chunks;i++){const a=new Date(Date.now()+(i*7-1)*864e5),b=new Date(Date.now()+((i+1)*7-1)*864e5);ranges.push(fmt(a)+'-'+fmt(b))}
  let all=[];const jobs=[];Object.keys(FEED).forEach(lg=>ranges.forEach(range=>jobs.push([lg,range])));
  await Promise.all(jobs.map(async ([lg,range])=>{
   try{
-   let r=await fetch('https://site.api.espn.com/apis/site/v2/sports/'+FEED[lg]+'/scoreboard?dates='+range+'&limit=200');
-   if(!r.ok)r=await fetch('https://site.api.espn.com/apis/site/v2/sports/'+FEED[lg]+'/scoreboard');
+   let r=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+FEED[lg]+'/scoreboard?dates='+range+'&limit=200');
+   if(!r.ok)r=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+FEED[lg]+'/scoreboard');
    const j=await r.json();
    (j.events||[]).forEach(ev=>{
     const c=(ev.competitions||[])[0];if(!c)return;
@@ -448,7 +448,7 @@ async function loadFeed(far){
     const o=(c.odds||[])[0]||{};
     const odds={'1':amDec(o.homeTeamOdds&&o.homeTeamOdds.moneyLine),X:amDec(o.drawOdds&&o.drawOdds.moneyLine),'2':amDec(o.awayTeamOdds&&o.awayTeamOdds.moneyLine),O:amDec(o.overOdds),U:amDec(o.underOdds)};
     const hs=+home.score||0,as=+away.score||0,ko=new Date(ev.date).getTime();
-    all.push({sport:FEED[lg].split('/')[0],id:+ev.id||ev.id,h:home.team.displayName,a:away.team.displayName,lg,ko,end:ko+72e5,done:st==='post',real:1,
+    all.push({id:+ev.id||ev.id,h:home.team.displayName,a:away.team.displayName,lg,ko,end:ko+72e5,done:st==='post',real:1,
      res:{h:hs,a:as},ev:[],odds,state:st,clock:clock||'',
      liveText:st==='post'?'FT '+hs+'-'+as:st==='in'?'LIVE '+(clock||'')+' '+hs+'-'+as:new Date(ko).toLocaleString([],{weekday:'short',hour:'2-digit',minute:'2-digit'})});
    });
