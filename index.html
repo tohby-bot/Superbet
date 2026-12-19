@@ -253,7 +253,7 @@ function matchesV(){const n=Date.now();
  const top=upcoming.slice(0,4);
  const ob=(m,k)=>{ensureOdds(m);return `<button class="${slip.some(s=>s.mid===m.id&&s.pick===k)?'on':''}" onclick="toggle(${m.id},'${k}')">${m.odds[k].toFixed(2)}</button>`};
  const picks={'1X2':['1','X','2'],'Over/Under':['O','U'],'Double Chance':['1X','12','X2'],'GG/NG':['GG','NG'],'Handicap':['H1','H2']}[mkt];
- const topCard=m=>`<div class="card"><small class="mu">PRE-MATCH</small><div class="vs"><span>${crest(m.h,34)}<br><small>${e(m.h)}</small></span><span><b style="font-size:20px">${new Date(m.ko).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false})}</b><br><small class="mu">${new Date(m.ko).getDate()}/${new Date(m.ko).getMonth()+1}</small></span><span>${crest(m.a,34)}<br><small>${e(m.a)}</small></span></div><div class="odds">${['1','X','2'].map(k=>ob(m,k)).join('')}</div><small class="mu">${m.lg} &nbsp;<a href="#" style="color:var(--g);font-weight:700" onclick="detailId=${m.id};tab='match';render();scrollTo(0,0);return false">More markets (6) ›</a></small></div>`;
+ const topCard=m=>`<div class="card"><small class="mu">PRE-MATCH</small><div class="vs"><span>${crest(m.h,34)}<br><small>${e(m.h)}</small></span><span><b style="font-size:20px">${new Date(m.ko).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false})}</b><br><small class="mu">${new Date(m.ko).getDate()}/${new Date(m.ko).getMonth()+1}</small></span><span>${crest(m.a,34)}<br><small>${e(m.a)}</small></span></div><div class="odds">${['1','X','2'].map(k=>b(m,k)).join('')}</div><small class="mu">${m.lg} &nbsp;<a href="#" style="color:var(--g);font-weight:700" onclick="detailId=${m.id};tab='match';render();scrollTo(0,0);return false">More markets (6) ›</a></small></div>`;
  const tiles=`<div class="ltiles">${['All',...Object.keys(LEAGUES)].map(l=>`<button class="ltile ${flt===l?'on':''}" onclick="flt='${l}';render()">${l==='All'?'⚽':lgLogo(l,34)}<br><b>${l==='All'?'All leagues':l}</b><small>${l==='All'?db.matches.filter(m=>!m.done).length:db.matches.filter(m=>!m.done&&m.lg===l).length} matches</small></button>`).join('')}</div>`;
  const row=m=>`<div class="mrow"><div class="teams" style="cursor:pointer" onclick="detailId=${m.id};tab='match';render();scrollTo(0,0)"><small>${n>=m.ko?'<b style="color:var(--r)">● '+cdText(m)+'</b>':(m.real?m.liveText:'TODAY · '+new Date(m.ko).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}))} · ID ${m.id}</small>${crest(m.h,18)} ${e(m.h)}<br>${crest(m.a,18)} ${e(m.a)}</div>${n<m.ko?picks.map(k=>ob(m,k)).join('')+('<button class="lock">🔒</button>'.repeat(3-picks.length)):'<button class="lock">🔒</button><button class="lock">🔒</button><button class="lock">🔒</button>'}</div>`;
  const lists=Object.keys(LEAGUES).filter(l=>flt==='All'||l===flt).map(l=>{const L=db.matches.filter(m=>!m.done&&m.lg===l&&(!tf||m.ko<=n+tf*36e5)).sort((a,b)=>(n>=a.ko?0:1)-(n>=b.ko?0:1)||a.ko-b.ko);
@@ -340,7 +340,7 @@ const tbl=(h,r)=>`<div class="tw"><table><tr>${h.map(x=>`<th>${x}</th>`).join(''
 
 /* ---------- RENDER ---------- */
 function render0(){const adm=location.hash==='#admin',agt=location.hash==='#agent',pn=adm||agt,u=user(),an=window._lt!==tab+flt+location.hash;window._lt=tab+flt+location.hash;$('#hero').style.display=(!pn&&tab==='matches')?'block':'none';
- $('#hd').innerHTML=`<span class="logo" onclick="location.hash='';tab='matches';render()"><i>↗</i><span>Superbet<small>SPORTSBOOK v9</small></span></span>`+(pn?'<span class="mu">'+(adm?'Admin':'Agent')+'</span><span style="flex:1"></span><a href="#" onclick="location.hash=\'\';render();return false">Back to site</a>':
+ $('#hd').innerHTML=`<span class="logo" onclick="location.hash='';tab='matches';render()"><i>↗</i><span>Superbet<small>SPORTSBOOK</small></span></span>`+(pn?'<span class="mu">'+(adm?'Admin':'Agent')+'</span><span style="flex:1"></span><a href="#" onclick="location.hash=\'\';render();return false">Back to site</a>':
  `<nav>${[['matches','Matches'],['bets','My Bets'],['results','Results']].map(([k,l])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';render()">${l}</button>`).join('')}</nav>`+
  (u?`<span style="flex:1"></span><span class="bal">${money(u.bal)} <button class="btn" style="padding:2px 9px" onclick="tab='deposit';render();scrollTo(0,0)">+</button></span><button class="btn o lo" onclick="fbAuth.signOut();db.uid=null;save();render()">Log out</button>`:`<button class="btn o" onclick="openAuth('login')">Log in</button><button class="btn" onclick="openAuth('register')">Register</button>`));
  $('#bn').innerHTML=pn?'':bnav();
@@ -434,7 +434,7 @@ async function loadFeed(far){
  const ranges=[],chunks=far?26:1;
  for(let i=0;i<chunks;i++){const a=new Date(Date.now()+(i*7-1)*864e5),b=new Date(Date.now()+((i+1)*7-1)*864e5);ranges.push(fmt(a)+'-'+fmt(b))}
  let all=[];const jobs=[];Object.keys(FEED).forEach(lg=>ranges.forEach(range=>jobs.push([lg,range])));
- await Promise.all(jobs.map(async ([lg,range])=>{
+ for(let bi=0;bi<jobs.length;bi+=40){await Promise.all(jobs.slice(bi,bi+40).map(async ([lg,range])=>{
   try{
    let r=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+FEED[lg]+'/scoreboard?dates='+range+'&limit=200');
    if(!r.ok)r=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+FEED[lg]+'/scoreboard');
@@ -454,6 +454,8 @@ async function loadFeed(far){
    });
   }catch(x){window.feedErr=(window.feedErr||0)+1}
  }));
+ if(all.length){const used=new Set(db.bets.flatMap(b=>b.legs.map(l=>l.mid)));const byId={};db.matches.filter(m=>m.real||used.has(m.id)).forEach(m=>byId[m.id]=m);all.forEach(m=>byId[m.id]=m);db.matches=Object.values(byId).sort((a,b)=>a.ko-b.ko);window.feedCount=db.matches.filter(m=>m.real).length;window.feedAt=new Date().toLocaleTimeString();save();render()}
+ }
  if(!all.length){window.feedAt='FAILED - check internet';window.feedCount=0;render()}
  if(all.length){
   window.realMode=true;window.feedAt=new Date().toLocaleTimeString();window.feedCount=all.length;
