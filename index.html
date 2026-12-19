@@ -32,7 +32,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px;borde
 .sheet h4{margin:12px 0 4px;color:#065f2e}
 .topscroll{display:flex;gap:10px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}.topscroll .topcard{flex:0 0 78%}
 </style></head><body>
-<header><div class="logo">Superbet<small>SPORTSBOOK v15</small></div><div style="flex:1"></div><span id="auth"></span></header>
+<header><div class="logo">Superbet<small>SPORTSBOOK v16</small></div><div style="flex:1"></div><span id="auth"></span></header>
 <div class="wrap" id="app"></div><div id="slipbar" onclick="showSlip()"></div><div id="toast"></div>
 <div class="modal" id="modal"><div class="box" id="mbox"></div></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -77,12 +77,16 @@ async function loadFeed(months){
    feedMsg=matches.length+' matches loaded · updated '+new Date().toLocaleTimeString();render()}
  }
 }
+const LOGOS={"EPL": "EPL.png", "GPL": "GPL.png", "Kane": "Kane.png", "Mbappe": "Mbappe.png", "ac": "ac.png", "aduana stars": "aduana-stars.png", "arsenal": "arsenal.png", "aston villa": "aston-villa.png", "atalanta": "atalanta.png", "atletico madrid": "atletico-madrid.png", "barcelona": "barcelona.png", "bayern": "bayern.png", "berekum chelsea": "berekum-chelsea.png", "bibiani gold stars": "bibiani-gold-stars.png", "bilbao": "bilbao.png", "chelsea": "chelsea.png", "dortmund": "dortmund.png", "dreams fc": "dreams-fc.png", "fiorentina": "fiorentina.png", "frankfurt": "frankfurt.png", "freiburg": "freiburg.png", "germany": "germany.png", "haaland": "haaland.png", "hearts of oak": "hearts-of-oak.png", "inter": "inter.png", "juventus": "juventus.png", "kotoko": "kotoko.png", "kudus": "kudus.png", "laliga": "laliga.png", "lazio": "lazio.png", "leipzig": "leipzig.png", "lens": "lens.png", "leverkusen": "leverkusen.png", "ligue": "ligue.png", "lille": "lille.png", "liverpool": "liverpool.png", "lyon": "lyon.png", "mancity": "mancity.png", "manu": "manu.png", "marseille": "marseille.png", "martinez": "martinez.png", "medeama": "medeama.png", "monaco": "monaco.png", "napoli": "napoli.png", "newcastle": "newcastle.png", "nice": "nice.png", "psg": "psg.png", "ramos": "ramos.png", "real madrid": "real-madrid.png", "real sociedad": "real-sociedad.png", "rennes": "rennes.png", "roma": "roma.png", "samartex": "samartex.png", "seria": "seria.png", "sevilla": "sevilla.png", "stuttgart": "stuttgart.png", "tottenham": "tottenham.png", "valencia": "valencia.png", "villarreal": "villarreal.png", "wolfsberg": "wolfsberg.png"};
+function logoFor(name){const k=name.toLowerCase().replace(/[^a-z ]/g,'').trim();
+ const hit=Object.keys(LOGOS).find(x=>k===x||k.includes(x)||x.includes(k.split(' ')[0])&&k.length>3);
+ return hit?'<img src="'+LOGOS[hit]+'" style="width:22px;height:22px;object-fit:contain;vertical-align:-6px;margin-right:6px" onerror="this.remove()">':''}
 function row(m){
  const picks=m.sport==='soccer'?['1','X','2']:['1','2'];oddsFor(m);
  const when=m.state==='in'?'<span class="live">● LIVE '+esc(m.clock)+' '+m.hs+'-'+m.as+'</span>'
   :m.state==='post'?'FT '+m.hs+'-'+m.as
   :new Date(m.ko).toLocaleString([],{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:false});
- return '<div class="mrow"><div class="teams"><small>'+when+' · '+esc(m.lg)+'</small><br><b>'+esc(m.h)+'</b><br><b>'+esc(m.a)+'</b></div>'
+ return '<div class="mrow"><div class="teams"><small>'+when+' · '+esc(m.lg)+'</small><br><b>'+logoFor(m.h)+esc(m.h)+'</b><br><b>'+logoFor(m.a)+esc(m.a)+'</b></div>'
   +(m.state==='post'?'':'<div class="odds">'+picks.map(p=>'<button class="'+(slip.some(s=>s.mid===m.id&&s.pick===p)?'on':'')+'" onclick="toggle(\''+m.id+'\',\''+p+'\')">'+m.odds[p].toFixed(2)+'</button>').join('')+'</div>')+'</div>';
 }
 function toggle(mid,pick){const m=matches.find(x=>x.id===mid),i=slip.findIndex(s=>s.mid===mid);
@@ -100,7 +104,7 @@ function render(){
  const future=matches.filter(m=>ok(m)&&m.state==='pre'&&m.ko>now&&m.ko<=limit);
  const allFuture=matches.filter(m=>ok(m)&&m.state==='pre'&&m.ko>now).length;
  const days={};future.forEach(m=>{const k=new Date(m.ko).toDateString();(days[k]=days[k]||[]).push(m)});
- const slides=[['#3d195b,#7c3aed','FEATURED','Premier League','Bet on every English matchday','⚽','soccer'],['#052e16,#00a651','BET ON TENNIS','Grand Slam Tennis','Live matches · Top tournaments · Best odds','🎾','tennis'],['#7f1d1d,#e63329','NBA','Basketball Nights','Every NBA game, live scores','🏀','basketball'],['#0b2a4a,#2563eb','NFL','American Football','Touchdowns every Sunday','🏈','football'],['#134e4a,#0d9488','SAUDI PRO LEAGUE','Stars in Saudi','Ronaldo and co, every match','🌟','soccer'],['#7c2d12,#ea580c','CHINESE SUPER LEAGUE','China Football','All CSL matches to bet','🐉','soccer'],['#111827,#374151','UFC','Fight Night','Every bout, every round','🥊','mma']];
+ const slides=[['#3d195b,#7c3aed','FEATURED','Premier League','Bet on every English matchday','⚽','soccer','Kane.png'],['#052e16,#00a651','BET ON TENNIS','Grand Slam Tennis','Live matches · Top tournaments · Best odds','🎾','tennis'],['#7f1d1d,#e63329','NBA','Basketball Nights','Every NBA game, live scores','🏀','basketball'],['#0b2a4a,#2563eb','NFL','American Football','Touchdowns every Sunday','🏈','football'],['#134e4a,#0d9488','SAUDI PRO LEAGUE','Stars in Saudi','Ronaldo and co, every match','🌟','soccer','Mbappe.png'],['#7c2d12,#ea580c','CHINESE SUPER LEAGUE','China Football','All CSL matches to bet','🐉','soccer'],['#006b3f,#fcd116','GHANA PREMIER LEAGUE','Kudus and GPL stars','Hearts, Kotoko and all GPL matches','🇬🇭','soccer','kudus.png'],['#111827,#374151','UFC','Fight Night','Every bout, every round','🥊','mma']];
  let h='<div class="carousel" id="car">'+slides.map(x=>'<div class="slide" style="background:linear-gradient(120deg,'+x[0]+')"><small style="color:#ffb800;font-weight:800;letter-spacing:2px">'+x[1]+'</small><h1>'+x[2]+'</h1><p>'+x[3]+'</p><button class="btn" onclick="sportF=\''+x[5]+'\';render()">Bet now</button><div class="big">'+x[4]+'</div></div>').join('')+'</div><div class="dots">● ○ ○ ○ ○ ○ ○</div>';
  h+='<div class="chips">'+[['all','All sports'],['soccer','⚽ Football'],['basketball','🏀 Basketball'],['football','🏈 NFL'],['baseball','⚾ Baseball'],['hockey','🏒 Hockey'],['tennis','🎾 Tennis'],['mma','🥊 UFC'],['golf','⛳ Golf'],['racing','🏎 F1']]
   .map(x=>'<button class="'+(sportF===x[0]?'on':'')+'" onclick="sportF=\''+x[0]+'\';render()">'+x[1]+'</button>').join('')+'</div>';
