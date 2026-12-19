@@ -100,6 +100,13 @@ h2.sec{font-size:19px;margin:16px 0 8px}
 .srow .sc{font-weight:800;text-align:right;font-size:16px;line-height:1.5}.srow .tm2{line-height:1.5;font-size:14px}
 .livebar{display:flex;align-items:center;gap:8px}.livebar .dot{width:9px;height:9px;border-radius:50%;background:var(--r);animation:pl 1s infinite}
 @keyframes pl{50%{opacity:.25}}.livebar small{margin-left:auto;color:var(--mu)}
+
+/* ===== CONTRAST BACKGROUND ===== */
+:root{--bg:#eef3ef;--card:#ffffff;--tx:#14201a;--mu:#66766c;--bd:#dfe7e1;--g2:#e6f5ea}
+body{background:radial-gradient(900px 420px at 50% -80px,#14532d 0%,#0b2e1a 45%,#071a10 100%) fixed,#071a10;color:var(--tx)}
+h2.sec{color:#fff;text-shadow:0 1px 3px #0008}.livebar small{color:#bfe3cc}
+.card,.sheet,.mlist,.ltile{box-shadow:0 4px 16px #0006}.chips button{box-shadow:0 2px 8px #0005}
+.warn{color:#c9d8ce}.warn a{color:#8fe3ae}input,select{background:#f4f6f5}.lh b,.lh span{color:#fff}
 </style></head><body>
 <header id="hd"></header><div id="hero"></div><main id="app"></main><div id="toast"></div><div class="bnav" id="bn"></div>
 <dialog id="dlg"></dialog>
@@ -131,7 +138,7 @@ function tick(){const n=Date.now();let ch=false,urg=false;
  db.bets.filter(b=>b.status==='open'&&b.legs.every(l=>{const m=db.matches.find(m=>m.id===l.mid);return m&&m.done})).forEach(b=>{
   const ok=b.legs.every(l=>won(l,db.matches.find(m=>m.id===l.mid).res));b.status=ok?'won':'lost';const u=db.users.find(u=>u.id===b.uid);
   if(ok&&u)u.bal=+(u.bal+b.ret).toFixed(2);if(u&&u.id===db.uid)toast(ok?'🎉 Bet '+b.id+' WON! +'+money(b.ret):'Bet '+b.id+' lost');ch=true;urg=true});
- if(!window.realMode)for(const lg in LEAGUES){const c=db.matches.filter(m=>!m.done&&m.lg===lg&&m.ko>n).length;for(let i=c;i<8;i++){addOne(lg,R(40,150)*1000);ch=true}}
+ if(!window.realMode)for(const lg in LEAGUES){if(!LEAGUES[lg].length)continue;const c=db.matches.filter(m=>!m.done&&m.lg===lg&&m.ko>n).length;for(let i=c;i<8;i++){addOne(lg,R(40,150)*1000);ch=true}}
  const used=new Set(db.bets.flatMap(b=>b.legs.map(l=>l.mid))),old=db.matches.filter(m=>m.done&&!used.has(m.id));
  if(old.length>60){const rm=new Set(old.slice(0,old.length-40).map(m=>m.id));db.matches=db.matches.filter(m=>!rm.has(m.id))}
  const k=slip.length;slip=slip.filter(s=>{const m=db.matches.find(m=>m.id===s.mid);return m&&!m.done&&n<m.ko});if(slip.length!==k){ch=true;urg=true}
@@ -139,7 +146,7 @@ function tick(){const n=Date.now();let ch=false,urg=false;
  document.querySelectorAll('.cd').forEach(el=>{const m=db.matches.find(m=>m.id==el.dataset.id);if(m)el.textContent=cdText(m)})}
 function resultsV(){const L=db.matches.filter(m=>m.done&&m.lg).sort((x,y)=>y.end-x.end).slice(0,30);return L.length?L.map(m=>`<div class="card"><div class="m"><div style="display:flex;align-items:center;gap:10px">${crest(m.h)}<div style="flex:1"><b>${e(m.h)}</b> vs <b>${e(m.a)}</b><br><small class="mu" style="display:inline-flex;align-items:center;gap:5px">${lgLogo(m.lg,14)}${m.lg}</small></div>${crest(m.a)}</div><b style="font-size:20px">${m.res.h} : ${m.res.a}</b></div></div>`).join(''):'<div class="card">No results yet – virtual matches finish within a minute or two.</div>'}
 db.matches.filter(m=>!m.done&&!m.ev).forEach(m=>plan(m,R(8,60)*1000));
-for(const lg in LEAGUES){const c=db.matches.filter(m=>!m.done&&m.lg===lg&&m.ko>Date.now()).length;for(let i=c;i<8;i++)addOne(lg,R(8,200)*1000)}save();
+for(const lg in LEAGUES){if(!LEAGUES[lg].length)continue;const c=db.matches.filter(m=>!m.done&&m.lg===lg&&m.ko>Date.now()).length;for(let i=c;i<8;i++)addOne(lg,R(8,200)*1000)}save();
 let tab='matches',slip=[],adminTab='overview',flt='All';
 const user=()=>db.users.find(u=>u.id===db.uid),isAdmin=()=>sessionStorage.sbadm==='1';
 const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2500)};
@@ -365,7 +372,7 @@ async function loadFeed(){
  const fmt=d=>d.toISOString().slice(0,10).replace(/-/g,'');
  const from=new Date(Date.now()-864e5),to=new Date(Date.now()+7*864e5);
  const range=fmt(from)+'-'+fmt(to);let all=[];
- for(const lg in FEED){
+ await Promise.all(Object.keys(FEED).map(async lg=>{
   try{
    const r=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+FEED[lg]+'/scoreboard?dates='+range+'&limit=100');
    const j=await r.json();
@@ -383,7 +390,7 @@ async function loadFeed(){
      liveText:st==='post'?'FT '+hs+'-'+as:st==='in'?'LIVE '+(clock||'')+' '+hs+'-'+as:new Date(ko).toLocaleString([],{weekday:'short',hour:'2-digit',minute:'2-digit'})});
    });
   }catch(x){}
- }
+ }));
  if(all.length){
   window.realMode=true;
   const used=new Set(db.bets.flatMap(b=>b.legs.map(l=>l.mid)));
