@@ -158,7 +158,7 @@ function openAuth(mode){const d=$('#dlg'),reg=mode==='register';
     db.uid=u.id;
    }
    save();d.close();render();toast(reg?'Account created':'Welcome back');
-  }catch(err){toast(err.message||'Login failed')}}
+  }catch(err){toast(err.message||'Login failed')}}}
 function deposit(){const u=user(),amt=+$('#amt').value;if(!(amt>=5))return toast('Minimum deposit is GHS 5');
  u.bal=+(u.bal+amt).toFixed(2);db.deposits.unshift({id:'DP-'+Math.random().toString(36).slice(2,8).toUpperCase(),uid:u.id,amt,method:$('#mth').value,at:now()});save();toast('Deposit successful (demo credits)');render()}
 
