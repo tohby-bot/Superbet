@@ -235,16 +235,17 @@ function deposit(){const u=user(),amt=+$('#amt').value;if(!(amt>=5))return toast
 /* ---------- USER VIEWS ---------- */
 
 function fixtures(){
- const n=Date.now(),up=db.matches.filter(m=>m.real&&m.state==='pre'&&m.ko>n).sort((a,b)=>a.ko-b.ko);
+ const n=Date.now(),allUp=db.matches.filter(m=>m.real&&m.state==='pre'&&m.ko>n).sort((a,b)=>a.ko-b.ko),up=allUp.filter(m=>m.ko<n+(window.fixDays||31)*864e5);
  if(!up.length)return '<div class="card">Loading future fixtures…</div>';
  const days={};up.forEach(m=>{const k=new Date(m.ko).toDateString();(days[k]=days[k]||[]).push(m)});
  const label=k=>{const t=new Date();t.setHours(0,0,0,0);const diff=Math.round((new Date(k)-t)/864e5);
   return diff===0?'Today':diff===1?'Tomorrow':new Date(k).toLocaleDateString([],{weekday:'long',day:'numeric',month:'long',year:'numeric'})};
- let h=`<h2 class="sec">Future matches (${up.length})</h2><p class="mu">Today to 6 months ahead. Tap odds to bet.</p>`;
+ let h=`<h2 class="sec">Future matches (${allUp.length})</h2><p class="mu">Today to 6 months ahead. Tap odds to bet.</p>`;
  Object.keys(days).forEach((k,idx)=>{
   const rows=days[k].map(m=>{ensureOdds(m);return `<div class="srow" style="grid-template-columns:52px 1fr auto"><span class="min" style="color:var(--g)">${new Date(m.ko).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false})}</span><span class="tm2" style="cursor:pointer" onclick="detailId=${m.id};tab='match';render();scrollTo(0,0)">${crest(m.h,18)} ${e(m.h)}<br>${crest(m.a,18)} ${e(m.a)}<br><small class="mu">${m.lg}</small></span><span style="display:flex;gap:5px">${['1','X','2'].map(p=>`<button style="background:${slip.some(x=>x.mid===m.id&&x.pick===p)?'#00a651':'#edf3ee'};color:${slip.some(x=>x.mid===m.id&&x.pick===p)?'#fff':'#065f2e'};border:0;border-radius:6px;padding:9px 10px;font:inherit;font-weight:700;cursor:pointer" onclick="toggle(${m.id},'${p}')">${m.odds[p].toFixed(2)}</button>`).join('')}</span></div>`}).join('');
   h+=`<details class="fold" ${idx<2?'open':''}><summary><b>${label(k)} (${days[k].length})</b><span class="foldhint">Tap to expand ▾</span></summary><div class="sheet">${rows}</div></details>`;
  });
+ if(allUp.length>up.length)h+=`<button class="btn w" onclick="window.fixDays=(window.fixDays||31)+31;render()">Show next month (${allUp.length-up.length} more matches)</button>`;
  return h;
 }
 function matchesV(){const n=Date.now();
@@ -258,7 +259,7 @@ function matchesV(){const n=Date.now();
  const lists=Object.keys(LEAGUES).filter(l=>flt==='All'||l===flt).map(l=>{const L=db.matches.filter(m=>!m.done&&m.lg===l&&(!tf||m.ko<=n+tf*36e5)).sort((a,b)=>(n>=a.ko?0:1)-(n>=b.ko?0:1)||a.ko-b.ko);
   return L.length?`<div class="mlist"><div class="mhead">${lgLogo(l,24)} ${l}<span>${picks.join(' ')}</span></div>${L.map(row).join('')}</div>`:''}).join('');
  return scoreSheet()+`<h2 class="sec">Top matches</h2><div class="topm">${top.map(topCard).join('')}</div>${tiles}${fixtures()}<div class="allrow"><h2 class="sec">All matches</h2><span class="tf">${[[0,'All'],[1,'1h'],[3,'3h'],[6,'6h'],[24,'24h']].map(x=>`<button class="${tf===x[0]?'on':''}" onclick="tf=${x[0]};render()">${x[1]}</button>`).join('')}</span></div><div class="chips">${['1X2','Over/Under','Double Chance','GG/NG','Handicap'].map(k=>`<button class="${mkt===k?'on':''}" onclick="mkt='${k}';render()">${k}</button>`).join('')}<button onclick="toast('Tap team names for Correct Score')">Correct Score</button></div>${lists}`}
-const b=(m,k)=>`<button class="${slip.some(s=>s.mid===m.id&&s.pick===k)?'on':''}" onclick="toggle(${m.id},'${k}')"><span>${k}</span>${m.odds[k].toFixed(2)}</button>`;
+const b=(m,k)=>{ensureOdds(m);return `<button class="${slip.some(s=>s.mid===m.id&&s.pick===k)?'on':''}" onclick="toggle(${m.id},'${k}')"><span>${k}</span>${(m.odds[k]||2).toFixed(2)}</button>`};
 function slipV(){const u=user();return `<div class="card"><h3 style="margin-top:0">Betslip (${slip.length})</h3>${slip.length?slip.map(s=>`<div class="row"><span>${e(s.name)}<br><small class="mu">${LBL[s.pick]} @ ${s.odds.toFixed(2)}</small></span><a href="#" onclick="toggle(${s.mid},'${s.pick}');return false">✕</a></div>`).join('')+
  `<div class="row"><span class="mu">Total odds</span><b>${totalOdds()}</b></div><label>Stake (GHS)</label><input id="stake" type="number" min="1" value="10" oninput="upd()"><div class="row"><span class="mu">Potential return</span><b id="pr">${money(10*totalOdds())}</b></div><button class="btn w" onclick="placeBet()">${u?'Place bet':'Log in to bet'}</button>`:'<p class="mu">Tap any odds to add a selection. Selections from different matches form a multiple.</p>'}</div>`}
 function upd(){$('#pr').textContent=money((+$('#stake').value||0)*totalOdds())}
@@ -426,12 +427,12 @@ function buildHero(){const h=$('#hero');h.innerHTML=`<div class="hs">${SL.map((s
  let k=0;setInterval(()=>{const a=h.querySelectorAll('.sl'),d=h.querySelectorAll('.dots i');a[k].classList.remove('on');d[k].classList.remove('on');k=(k+1)%a.length;a[k].classList.add('on');d[k].classList.add('on')},4000)}
 
 /* ===== REAL LIVE FEED (ESPN scoreboard) ===== */
-const FEED={'Premier League':'eng.1','Championship':'eng.2','League One':'eng.3','League Two':'eng.4','FA Cup':'eng.fa','EFL Cup':'eng.league_cup','La Liga':'esp.1','La Liga 2':'esp.2','Copa del Rey':'esp.copa_del_rey','Serie A':'ita.1','Serie B':'ita.2','Coppa Italia':'ita.coppa_italia','Bundesliga':'ger.1','Bundesliga 2':'ger.2','DFB Pokal':'ger.dfb_pokal','Ligue 1':'fra.1','Ligue 2':'fra.2','Eredivisie':'ned.1','Primeira Liga':'por.1','Belgian Pro League':'bel.1','Scottish Premiership':'sco.1','Turkish Super Lig':'tur.1','Greek Super League':'gre.1','Swiss Super League':'sui.1','Austrian Bundesliga':'aut.1','Danish Superliga':'den.1','Swedish Allsvenskan':'swe.1','Norwegian Eliteserien':'nor.1','Polish Ekstraklasa':'pol.1','Czech First League':'cze.1','Croatian HNL':'cro.1','Serbian SuperLiga':'srb.1','Ukrainian Premier League':'ukr.1','Russian Premier League':'rus.1','Champions League':'uefa.champions','Europa League':'uefa.europa','Conference League':'uefa.europa.conf','Saudi Pro League':'ksa.1','Chinese Super League':'chn.1','J1 League Japan':'jpn.1','K League South Korea':'kor.1','A-League Australia':'aus.1','Indian Super League':'ind.1','Thai League':'tha.1','UAE Pro League':'uae.1','Qatar Stars League':'qat.1','Iran Pro League':'irn.1','MLS USA':'usa.1','Liga MX Mexico':'mex.1','Brazil Serie A':'bra.1','Argentina Primera':'arg.1','Chile Primera':'chi.1','Colombia Primera':'col.1','Uruguay Primera':'uru.1','Peru Liga 1':'per.1','Ecuador Serie A':'ecu.1','Paraguay Primera':'par.1','Copa Libertadores':'conmebol.libertadores','Copa Sudamericana':'conmebol.sudamericana','Ghana Premier League':'gha.1','South Africa Premiership':'rsa.1','Egyptian Premier League':'egy.1','Morocco Botola':'mar.1','Algeria Ligue 1':'alg.1','Tunisia Ligue 1':'tun.1','Nigeria Premier League':'nga.1','Kenya Premier League':'ken.1','CAF Champions League':'caf.champions','World Cup Qualifiers UEFA':'fifa.worldq.uefa','World Cup Qualifiers CAF':'fifa.worldq.caf','International Friendlies':'fifa.friendly'};
+const FEED={'Premier League':'eng.1','La Liga':'esp.1','Serie A':'ita.1','Bundesliga':'ger.1','Ligue 1':'fra.1','Ghana Premier League':'gha.1'};
 const amDec=v=>{v=+v;if(!v)return null;return +(v>0?1+v/100:1+100/Math.abs(v)).toFixed(2)};
 async function loadFeed(far){
  const fmt=d=>d.toISOString().slice(0,10).replace(/-/g,'');
- const ranges=[],chunks=far?6:1,step=far?31:7;
- for(let i=0;i<chunks;i++){const a=new Date(Date.now()+(i*step-1)*864e5),b=new Date(Date.now()+((i+1)*step-1)*864e5);ranges.push(fmt(a)+'-'+fmt(b))}
+ const ranges=[],chunks=far?26:1;
+ for(let i=0;i<chunks;i++){const a=new Date(Date.now()+(i*7-1)*864e5),b=new Date(Date.now()+((i+1)*7-1)*864e5);ranges.push(fmt(a)+'-'+fmt(b))}
  let all=[];const jobs=[];Object.keys(FEED).forEach(lg=>ranges.forEach(range=>jobs.push([lg,range])));
  await Promise.all(jobs.map(async ([lg,range])=>{
   try{
