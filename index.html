@@ -107,6 +107,11 @@ body{background:radial-gradient(900px 420px at 50% -80px,#14532d 0%,#0b2e1a 45%,
 h2.sec{color:#fff;text-shadow:0 1px 3px #0008}.livebar small{color:#bfe3cc}
 .card,.sheet,.mlist,.ltile{box-shadow:0 4px 16px #0006}.chips button{box-shadow:0 2px 8px #0005}
 .warn{color:#c9d8ce}.warn a{color:#8fe3ae}input,select{background:#f4f6f5}.lh b,.lh span{color:#fff}
+
+html:root,html:root[data-theme=dark]{--bg:#eef3ef;--card:#ffffff;--tx:#14201a;--mu:#66766c;--bd:#dfe7e1;--g2:#e6f5ea}
+@media(prefers-color-scheme:dark){html:root:not([data-theme=light]){--bg:#eef3ef;--card:#ffffff;--tx:#14201a;--mu:#66766c;--bd:#dfe7e1;--g2:#e6f5ea}}
+.card,.sheet,.mlist{background:#fff;color:#14201a}.ltile{background:#fff;color:#14201a}
+.mrow button{background:#edf6ef;color:#14201a}.odds button{background:#f4f6f5;color:#14201a}
 </style></head><body>
 <header id="hd"></header><div id="hero"></div><main id="app"></main><div id="toast"></div><div class="bnav" id="bn"></div>
 <dialog id="dlg"></dialog>
@@ -119,7 +124,7 @@ const fbAuth=firebase.auth(),fbDb=firebase.firestore();
 </script>
 <script>
 const $=s=>document.querySelector(s),e=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),money=n=>'GHS '+Number(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}),now=()=>new Date().toLocaleString();
-const LEAGUES={'Premier League':['Arsenal','Man City','Liverpool','Chelsea','Tottenham','Man United','Newcastle','Aston Villa'],'La Liga':['Real Madrid','Barcelona','Atletico Madrid','Sevilla','Real Sociedad','Villarreal','Athletic Club','Valencia'],'Serie A':['Inter','AC Milan','Juventus','Napoli','Roma','Lazio','Atalanta','Fiorentina'],'Bundesliga':['Bayern Munich','Dortmund','Leverkusen','RB Leipzig','Stuttgart','Frankfurt','Freiburg','Wolfsburg'],'Ligue 1':['PSG','Marseille','Monaco','Lyon','Lille','Nice','Lens','Rennes'],'Ghana Premier League':['Asante Kotoko','Hearts of Oak','Medeama','Aduana Stars','Bibiani Gold Stars','Dreams FC','Berekum Chelsea','Samartex'],'Champions League':[],'Europa League':[],'Championship':[],'Eredivisie':[],'Primeira Liga':[],'Scottish Premiership':[],'Super Lig':[],'Belgian Pro League':[],'MLS':[],'Liga MX':[],'Brasileirao':[],'Argentina Primera':[],'Saudi Pro League':[],'J1 League':[],'A-League':[],'South Africa Premiership':[],'La Liga 2':[],'Serie B':[],'Bundesliga 2':[],'Ligue 2':[]};
+const LEAGUES={'Premier League':['Arsenal','Man City','Liverpool','Chelsea','Tottenham','Man United','Newcastle','Aston Villa'],'La Liga':['Real Madrid','Barcelona','Atletico Madrid','Sevilla','Real Sociedad','Villarreal','Athletic Club','Valencia'],'Serie A':['Inter','AC Milan','Juventus','Napoli','Roma','Lazio','Atalanta','Fiorentina'],'Bundesliga':['Bayern Munich','Dortmund','Leverkusen','RB Leipzig','Stuttgart','Frankfurt','Freiburg','Wolfsburg'],'Ligue 1':['PSG','Marseille','Monaco','Lyon','Lille','Nice','Lens','Rennes'],'Ghana Premier League':['Asante Kotoko','Hearts of Oak','Medeama','Aduana Stars','Bibiani Gold Stars','Dreams FC','Berekum Chelsea','Samartex']};
 let db;try{db=JSON.parse(localStorage.superbet)}catch(x){}
 db=db||{users:[],deposits:[],bets:[],matches:[],uid:null,seq:1};
 db.agents=db.agents||[];db.aid=db.aid||null;
@@ -366,7 +371,7 @@ function buildHero(){const h=$('#hero');h.innerHTML=`<div class="hs">${SL.map((s
  let k=0;setInterval(()=>{const a=h.querySelectorAll('.sl'),d=h.querySelectorAll('.dots i');a[k].classList.remove('on');d[k].classList.remove('on');k=(k+1)%a.length;a[k].classList.add('on');d[k].classList.add('on')},4000)}
 
 /* ===== REAL LIVE FEED (ESPN scoreboard) ===== */
-const FEED={'Premier League':'eng.1','La Liga':'esp.1','Serie A':'ita.1','Bundesliga':'ger.1','Ligue 1':'fra.1','Ghana Premier League':'gha.1','Champions League':'uefa.champions','Europa League':'uefa.europa','Championship':'eng.2','Eredivisie':'ned.1','Primeira Liga':'por.1','Scottish Premiership':'sco.1','Super Lig':'tur.1','Belgian Pro League':'bel.1','MLS':'usa.1','Liga MX':'mex.1','Brasileirao':'bra.1','Argentina Primera':'arg.1','Saudi Pro League':'sau.1','J1 League':'jpn.1','A-League':'aus.1','South Africa Premiership':'rsa.1','La Liga 2':'esp.2','Serie B':'ita.2','Bundesliga 2':'ger.2','Ligue 2':'fra.2'};
+const FEED={'Premier League':'eng.1','La Liga':'esp.1','Serie A':'ita.1','Bundesliga':'ger.1','Ligue 1':'fra.1','Ghana Premier League':'gha.1'};
 const amDec=v=>{v=+v;if(!v)return null;return +(v>0?1+v/100:1+100/Math.abs(v)).toFixed(2)};
 async function loadFeed(){
  const fmt=d=>d.toISOString().slice(0,10).replace(/-/g,'');
@@ -374,7 +379,8 @@ async function loadFeed(){
  const range=fmt(from)+'-'+fmt(to);let all=[];
  await Promise.all(Object.keys(FEED).map(async lg=>{
   try{
-   const r=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+FEED[lg]+'/scoreboard?dates='+range+'&limit=100&_='+Date.now());
+   let r=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+FEED[lg]+'/scoreboard?dates='+range+'&limit=100');
+   if(!r.ok)r=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+FEED[lg]+'/scoreboard');
    const j=await r.json();
    (j.events||[]).forEach(ev=>{
     const c=(ev.competitions||[])[0];if(!c)return;
@@ -389,8 +395,9 @@ async function loadFeed(){
      res:{h:hs,a:as},ev:[],odds,state:st,clock:clock||'',
      liveText:st==='post'?'FT '+hs+'-'+as:st==='in'?'LIVE '+(clock||'')+' '+hs+'-'+as:new Date(ko).toLocaleString([],{weekday:'short',hour:'2-digit',minute:'2-digit'})});
    });
-  }catch(x){}
+  }catch(x){window.feedErr=(window.feedErr||0)+1}
  }));
+ if(!all.length){window.feedAt='FAILED - check internet';window.feedCount=0;render()}
  if(all.length){
   window.realMode=true;window.feedAt=new Date().toLocaleTimeString();window.feedCount=all.length;
   const used=new Set(db.bets.flatMap(b=>b.legs.map(l=>l.mid)));
