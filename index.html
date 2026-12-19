@@ -105,7 +105,7 @@ const fbAuth=firebase.auth(),fbDb=firebase.firestore();
 </script>
 <script>
 const $=s=>document.querySelector(s),e=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),money=n=>'GHS '+Number(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}),now=()=>new Date().toLocaleString();
-const LEAGUES={'Premier League':['Arsenal','Man City','Liverpool','Chelsea','Tottenham','Man United','Newcastle','Aston Villa'],'La Liga':['Real Madrid','Barcelona','Atletico Madrid','Sevilla','Real Sociedad','Villarreal','Athletic Club','Valencia'],'Serie A':['Inter','AC Milan','Juventus','Napoli','Roma','Lazio','Atalanta','Fiorentina'],'Bundesliga':['Bayern Munich','Dortmund','Leverkusen','RB Leipzig','Stuttgart','Frankfurt','Freiburg','Wolfsburg'],'Ligue 1':['PSG','Marseille','Monaco','Lyon','Lille','Nice','Lens','Rennes'],'Ghana Premier League':['Asante Kotoko','Hearts of Oak','Medeama','Aduana Stars','Bibiani Gold Stars','Dreams FC','Berekum Chelsea','Samartex']};
+const LEAGUES={'Premier League':['Arsenal','Man City','Liverpool','Chelsea','Tottenham','Man United','Newcastle','Aston Villa'],'La Liga':['Real Madrid','Barcelona','Atletico Madrid','Sevilla','Real Sociedad','Villarreal','Athletic Club','Valencia'],'Serie A':['Inter','AC Milan','Juventus','Napoli','Roma','Lazio','Atalanta','Fiorentina'],'Bundesliga':['Bayern Munich','Dortmund','Leverkusen','RB Leipzig','Stuttgart','Frankfurt','Freiburg','Wolfsburg'],'Ligue 1':['PSG','Marseille','Monaco','Lyon','Lille','Nice','Lens','Rennes'],'Ghana Premier League':['Asante Kotoko','Hearts of Oak','Medeama','Aduana Stars','Bibiani Gold Stars','Dreams FC','Berekum Chelsea','Samartex'],'Champions League':[],'Europa League':[],'Championship':[],'Eredivisie':[],'Primeira Liga':[],'Scottish Premiership':[],'Super Lig':[],'Belgian Pro League':[],'MLS':[],'Liga MX':[],'Brasileirao':[],'Argentina Primera':[],'Saudi Pro League':[],'J1 League':[],'A-League':[],'South Africa Premiership':[],'La Liga 2':[],'Serie B':[],'Bundesliga 2':[],'Ligue 2':[]};
 let db;try{db=JSON.parse(localStorage.superbet)}catch(x){}
 db=db||{users:[],deposits:[],bets:[],matches:[],uid:null,seq:1};
 db.agents=db.agents||[];db.aid=db.aid||null;
@@ -117,14 +117,14 @@ function plan(m,d){const x=Math.random()*100,[a,b]=m.p;let h,aw;if(x<a){h=R(1,4)
  m.res={h,a:aw};m.ev=[...Array(h).fill('h'),...Array(aw).fill('a')].map(s=>({s,t:R(1,90)})).sort((p,q)=>p.t-q.t);m.ko=Date.now()+d;m.end=m.ko+DUR}
 function addOne(lg,d){const t=[...LEAGUES[lg]].sort(()=>Math.random()-.5);let a=R(20,60),b=R(15,30),c=100-a-b;if(c<10){c=10;a-=10}
  const f=p=>+(0.92/(p/100)).toFixed(2),o=+(1.6+Math.random()*.7).toFixed(2),m={id:db.seq++,h:t[0],a:t[1],odds:{'1':f(a),X:f(b),'2':f(c),O:o,U:+(1/(1.08-1/o)).toFixed(2)},p:[a,b,c],done:false,lg};plan(m,d);db.matches.push(m)}
-function cdText(m){const n=Date.now();if(m.done)return 'FT '+m.res.h+'-'+m.res.a;if(n<m.ko){const s=Math.ceil((m.ko-n)/1000);return 'Starts in '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function cdText(m){const n=Date.now();if(m.real)return m.liveText||'';if(m.done)return 'FT '+m.res.h+'-'+m.res.a;if(n<m.ko){const s=Math.ceil((m.ko-n)/1000);return 'Starts in '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
  const t=Math.min(90,Math.max(1,Math.floor((n-m.ko)/DUR*90)));return 'LIVE '+t+"' "+m.ev.filter(x=>x.s==='h'&&x.t<=t).length+'-'+m.ev.filter(x=>x.s==='a'&&x.t<=t).length}
 function tick(){const n=Date.now();let ch=false,urg=false;
- db.matches.forEach(m=>{if(!m.done&&n>=m.end){m.done=true;ch=true}if(!m.done&&n>=m.ko&&!m.lv){m.lv=1;ch=true}});
+ db.matches.forEach(m=>{if(m.real)return;if(!m.done&&n>=m.end){m.done=true;ch=true}if(!m.done&&n>=m.ko&&!m.lv){m.lv=1;ch=true}});
  db.bets.filter(b=>b.status==='open'&&b.legs.every(l=>{const m=db.matches.find(m=>m.id===l.mid);return m&&m.done})).forEach(b=>{
   const ok=b.legs.every(l=>won(l,db.matches.find(m=>m.id===l.mid).res));b.status=ok?'won':'lost';const u=db.users.find(u=>u.id===b.uid);
   if(ok&&u)u.bal=+(u.bal+b.ret).toFixed(2);if(u&&u.id===db.uid)toast(ok?'🎉 Bet '+b.id+' WON! +'+money(b.ret):'Bet '+b.id+' lost');ch=true;urg=true});
- for(const lg in LEAGUES){const c=db.matches.filter(m=>!m.done&&m.lg===lg&&m.ko>n).length;for(let i=c;i<8;i++){addOne(lg,R(40,150)*1000);ch=true}}
+ if(!window.realMode)for(const lg in LEAGUES){if(!LEAGUES[lg].length)continue;const c=db.matches.filter(m=>!m.done&&m.lg===lg&&m.ko>n).length;for(let i=c;i<8;i++){addOne(lg,R(40,150)*1000);ch=true}}
  const used=new Set(db.bets.flatMap(b=>b.legs.map(l=>l.mid))),old=db.matches.filter(m=>m.done&&!used.has(m.id));
  if(old.length>60){const rm=new Set(old.slice(0,old.length-40).map(m=>m.id));db.matches=db.matches.filter(m=>!rm.has(m.id))}
  const k=slip.length;slip=slip.filter(s=>{const m=db.matches.find(m=>m.id===s.mid);return m&&!m.done&&n<m.ko});if(slip.length!==k){ch=true;urg=true}
@@ -178,12 +178,12 @@ function deposit(){const u=user(),amt=+$('#amt').value;if(!(amt>=5))return toast
 
 /* ---------- USER VIEWS ---------- */
 function matchesV(){const n=Date.now();
- const upcoming=db.matches.filter(m=>!m.done&&n<m.ko).sort((a,b)=>a.ko-b.ko);
+ const upcoming=db.matches.filter(m=>!m.done&&n<m.ko&&m.odds&&m.odds['1']).sort((a,b)=>a.ko-b.ko);
  const top=upcoming.slice(0,4);
  const ob=(m,k)=>`<button class="${slip.some(s=>s.mid===m.id&&s.pick===k)?'on':''}" onclick="toggle(${m.id},'${k}')">${m.odds[k].toFixed(2)}</button>`;
  const topCard=m=>`<div class="card"><small class="mu">PRE-MATCH · ${m.lg}</small><div class="vs"><span>${crest(m.h,34)}<br><small>${e(m.h)}</small></span><b>${new Date(m.ko).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</b><span>${crest(m.a,34)}<br><small>${e(m.a)}</small></span></div><div class="odds">${['1','X','2'].map(k=>b(m,k)).join('')}</div><small class="mu">More markets (2) ›</small></div>`;
  const tiles=`<div class="ltiles">${['All',...Object.keys(LEAGUES)].map(l=>`<button class="ltile ${flt===l?'on':''}" onclick="flt='${l}';render()">${l==='All'?'⚽':lgLogo(l,34)}<br><b>${l==='All'?'All leagues':l}</b><small>${l==='All'?db.matches.filter(m=>!m.done).length:db.matches.filter(m=>!m.done&&m.lg===l).length} matches</small></button>`).join('')}</div>`;
- const row=m=>`<div class="mrow"><div class="teams"><small>${n>=m.ko?'<b style="color:var(--r)">● '+cdText(m)+'</b>':'TODAY · '+new Date(m.ko).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})} · ID ${m.id}</small>${crest(m.h,18)} ${e(m.h)}<br>${crest(m.a,18)} ${e(m.a)}</div>${n<m.ko?['1','X','2'].map(k=>ob(m,k)).join(''):'<button class="lock">🔒</button><button class="lock">🔒</button><button class="lock">🔒</button>'}</div>`;
+ const row=m=>`<div class="mrow"><div class="teams"><small>${n>=m.ko?'<b style="color:var(--r)">● '+cdText(m)+'</b>':(m.real?m.liveText:'TODAY · '+new Date(m.ko).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}))} · ID ${m.id}</small>${crest(m.h,18)} ${e(m.h)}<br>${crest(m.a,18)} ${e(m.a)}</div>${n<m.ko&&m.odds&&m.odds['1']?['1','X','2'].map(k=>ob(m,k)).join(''):'<button class="lock">🔒</button><button class="lock">🔒</button><button class="lock">🔒</button>'}</div>`;
  const lists=Object.keys(LEAGUES).filter(l=>flt==='All'||l===flt).map(l=>{const L=db.matches.filter(m=>!m.done&&m.lg===l).sort((a,b)=>(n>=a.ko?0:1)-(n>=b.ko?0:1)||a.ko-b.ko);
   return L.length?`<div class="mlist"><div class="mhead">${lgLogo(l,24)} ${l}<span>1 X 2</span></div>${L.map(row).join('')}</div>`:''}).join('');
  return `<h2 class="sec">Top matches</h2><div class="topm">${top.map(topCard).join('')}</div>${tiles}<h2 class="sec">All matches</h2><div class="chips"><button class="on">1X2</button><button onclick="toast('Over/Under is inside Top matches')">Over/Under</button><button onclick="toast('Coming with live odds feed')">Double Chance</button><button onclick="toast('Coming with live odds feed')">GG/NG</button><button onclick="toast('Coming with live odds feed')">Handicap</button></div>${lists}`}
@@ -340,5 +340,41 @@ const SL=[{t:'Premier League',s:'Bet on every English matchday',f:'Premier Leagu
 const banner=t=>{const b=t==='bets',s=SL[b?2:4];return `<div class="bn" style="background:linear-gradient(120deg,${s.bg[0]},${s.bg[1]})"><div><h2>${b?'Track every win':'Fund your game'}</h2><p>${b?'All your singles and multiples in one place':'Instant demo deposits via mobile money'}</p></div>${pimg(s)}</div>`};
 function buildHero(){const h=$('#hero');h.innerHTML=`<div class="hs">${SL.map((s,i)=>`<div class="sl${i?'':' on'}" style="background:linear-gradient(120deg,${s.bg[0]},${s.bg[1]})"><div>${lgLogo(s.f,40)}<br><small>FEATURED</small><h2>${s.t.replace('&','&amp;')}</h2><p>${s.s}</p><button class="btn" onclick="flt='${s.f}';render()">Bet now</button></div>${pimg(s)}</div>`).join('')}<div class="dots">${SL.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div></div>`;
  let k=0;setInterval(()=>{const a=h.querySelectorAll('.sl'),d=h.querySelectorAll('.dots i');a[k].classList.remove('on');d[k].classList.remove('on');k=(k+1)%a.length;a[k].classList.add('on');d[k].classList.add('on')},4000)}
+
+/* ===== REAL LIVE FEED (ESPN scoreboard) ===== */
+const FEED={'Premier League':'eng.1','La Liga':'esp.1','Serie A':'ita.1','Bundesliga':'ger.1','Ligue 1':'fra.1','Ghana Premier League':'gha.1','Champions League':'uefa.champions','Europa League':'uefa.europa','Championship':'eng.2','Eredivisie':'ned.1','Primeira Liga':'por.1','Scottish Premiership':'sco.1','Super Lig':'tur.1','Belgian Pro League':'bel.1','MLS':'usa.1','Liga MX':'mex.1','Brasileirao':'bra.1','Argentina Primera':'arg.1','Saudi Pro League':'sau.1','J1 League':'jpn.1','A-League':'aus.1','South Africa Premiership':'rsa.1','La Liga 2':'esp.2','Serie B':'ita.2','Bundesliga 2':'ger.2','Ligue 2':'fra.2'};
+const amDec=v=>{v=+v;if(!v)return null;return +(v>0?1+v/100:1+100/Math.abs(v)).toFixed(2)};
+async function loadFeed(){
+ const fmt=d=>d.toISOString().slice(0,10).replace(/-/g,'');
+ const from=new Date(Date.now()-864e5),to=new Date(Date.now()+7*864e5);
+ const range=fmt(from)+'-'+fmt(to);let all=[];
+ for(const lg in FEED){
+  try{
+   const r=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+FEED[lg]+'/scoreboard?dates='+range+'&limit=100');
+   const j=await r.json();
+   (j.events||[]).forEach(ev=>{
+    const c=(ev.competitions||[])[0];if(!c)return;
+    const home=c.competitors.find(x=>x.homeAway==='home'),away=c.competitors.find(x=>x.homeAway==='away');
+    if(!home||!away)return;
+    const st=ev.status&&ev.status.type?ev.status.type.state:'pre';
+    const clock=ev.status?ev.status.displayClock:'';
+    const o=(c.odds||[])[0]||{};
+    const odds={'1':amDec(o.homeTeamOdds&&o.homeTeamOdds.moneyLine),X:amDec(o.drawOdds&&o.drawOdds.moneyLine),'2':amDec(o.awayTeamOdds&&o.awayTeamOdds.moneyLine),O:amDec(o.overOdds),U:amDec(o.underOdds)};
+    const hs=+home.score||0,as=+away.score||0,ko=new Date(ev.date).getTime();
+    all.push({id:+ev.id||ev.id,h:home.team.displayName,a:away.team.displayName,lg,ko,end:ko+72e5,done:st==='post',real:1,
+     res:{h:hs,a:as},ev:[],odds,
+     liveText:st==='post'?'FT '+hs+'-'+as:st==='in'?'LIVE '+(clock||'')+' '+hs+'-'+as:new Date(ko).toLocaleString([],{weekday:'short',hour:'2-digit',minute:'2-digit'})});
+   });
+  }catch(x){}
+ }
+ if(all.length){
+  window.realMode=true;
+  const used=new Set(db.bets.flatMap(b=>b.legs.map(l=>l.mid)));
+  const keep=db.matches.filter(m=>used.has(m.id)&&!all.some(x=>x.id===m.id));
+  db.matches=[...keep,...all].sort((a,b)=>a.ko-b.ko);
+  save();render();
+ }
+}
+loadFeed();setInterval(loadFeed,30000);
 buildHero();fbAuth.onAuthStateChanged(async fu=>{if(!fu)return;try{const doc=await fbDb.collection('users').doc(fu.uid).get();const data=doc.exists?doc.data():{};let u=db.users.find(x=>x.id===fu.uid);if(!u){u={id:fu.uid,name:data.name||fu.email,email:fu.email,phone:data.phone||'',bal:+data.bal||0,at:now(),ref:data.ref||''};db.users.push(u)}else{u.bal=+data.bal||0;u.name=data.name||u.name}db.uid=fu.uid;try{localStorage.superbet=JSON.stringify(db)}catch(x){}render()}catch(x){}});addEventListener('hashchange',render);addEventListener('storage',ev=>{if(ev.key!=='superbet'||!ev.newValue)return;try{const uid=db.uid,aid=db.aid;db=JSON.parse(ev.newValue);db.uid=uid;db.aid=aid;db.agents=db.agents||[];if(!noRender())softRender()}catch(x){}});render();tick();setInterval(tick,1000);
 </script></body></html>
