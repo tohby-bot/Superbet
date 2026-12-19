@@ -234,18 +234,15 @@ function deposit(){const u=user(),amt=+$('#amt').value;if(!(amt>=5))return toast
 
 /* ---------- USER VIEWS ---------- */
 
-function ensureOdds(m){if(!m.odds)m.odds={};const h=Math.abs([...String(m.h+m.a)].reduce((a,c)=>a*31+c.charCodeAt(0),7));
- const base={'1':1.6+(h%180)/100,'X':2.9+(h%90)/100,'2':1.7+((h>>3)%220)/100,O:1.75+(h%60)/100,U:1.8+((h>>5)%60)/100,'1X':1.25+(h%50)/100,'12':1.2+((h>>2)%45)/100,'X2':1.3+((h>>4)%55)/100,GG:1.7+(h%70)/100,NG:1.85+((h>>6)%65)/100,H1:2.4+(h%120)/100,H2:2.6+((h>>7)%130)/100};
- Object.keys(base).forEach(k=>{if(!m.odds[k])m.odds[k]=+base[k].toFixed(2)});return m.odds}
 function fixtures(){
- const n=Date.now(),allUp=db.matches.filter(m=>m.real&&m.state==='pre'&&m.ko>n).sort((a,b)=>a.ko-b.ko),up=allUp.filter(m=>m.ko<n+(window.fixDays||31)*864e5);
+ const n=Date.now(),allUp=db.matches.filter(m=>m.real&&m.state==='pre'&&m.ko>n&&(!window.sportF||window.sportF==='all'||(m.sport||'soccer')===window.sportF)).sort((a,b)=>a.ko-b.ko),up=allUp.filter(m=>m.ko<n+(window.fixDays||31)*864e5);
  if(!up.length)return '<div class="card">Loading future fixtures…</div>';
  const days={};up.forEach(m=>{const k=new Date(m.ko).toDateString();(days[k]=days[k]||[]).push(m)});
  const label=k=>{const t=new Date();t.setHours(0,0,0,0);const diff=Math.round((new Date(k)-t)/864e5);
   return diff===0?'Today':diff===1?'Tomorrow':new Date(k).toLocaleDateString([],{weekday:'long',day:'numeric',month:'long',year:'numeric'})};
- let h=`<h2 class="sec">Future matches (${allUp.length})</h2><p class="mu">Today to 6 months ahead. Tap odds to bet.</p>`;
+ let h=`<h2 class="sec">Future matches (${allUp.length})</h2><p class="mu">Today to 6 months ahead. Tap odds to bet.</p><div class="chips">${[['all','All sports'],['soccer','⚽ Football'],['basketball','🏀 Basketball'],['football','🏈 NFL'],['baseball','⚾ Baseball'],['hockey','🏒 Hockey'],['tennis','🎾 Tennis'],['mma','🥊 UFC'],['golf','⛳ Golf'],['racing','🏎 F1']].map(x=>`<button class="${(window.sportF||'all')===x[0]?'on':''}" onclick="window.sportF='${x[0]}';render()">${x[1]}</button>`).join('')}</div>`;
  Object.keys(days).forEach((k,idx)=>{
-  const rows=days[k].map(m=>{ensureOdds(m);return `<div class="srow" style="grid-template-columns:52px 1fr auto"><span class="min" style="color:var(--g)">${new Date(m.ko).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false})}</span><span class="tm2" style="cursor:pointer" onclick="detailId=${m.id};tab='match';render();scrollTo(0,0)">${crest(m.h,18)} ${e(m.h)}<br>${crest(m.a,18)} ${e(m.a)}<br><small class="mu">${m.lg}</small></span><span style="display:flex;gap:5px">${['1','X','2'].map(p=>`<button style="background:${slip.some(x=>x.mid===m.id&&x.pick===p)?'#00a651':'#edf3ee'};color:${slip.some(x=>x.mid===m.id&&x.pick===p)?'#fff':'#065f2e'};border:0;border-radius:6px;padding:9px 10px;font:inherit;font-weight:700;cursor:pointer" onclick="toggle(${m.id},'${p}')">${m.odds[p].toFixed(2)}</button>`).join('')}</span></div>`}).join('');
+  const rows=days[k].map(m=>{ensureOdds(m);return `<div class="srow" style="grid-template-columns:52px 1fr auto"><span class="min" style="color:var(--g)">${new Date(m.ko).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false})}</span><span class="tm2" style="cursor:pointer" onclick="detailId=${m.id};tab='match';render();scrollTo(0,0)">${crest(m.h,18)} ${e(m.h)}<br>${crest(m.a,18)} ${e(m.a)}<br><small class="mu">${m.lg}</small></span><span style="display:flex;gap:5px">${((m.sport||'soccer')==='soccer'?['1','X','2']:['1','2']).map(p=>`<button style="background:${slip.some(x=>x.mid===m.id&&x.pick===p)?'#00a651':'#edf3ee'};color:${slip.some(x=>x.mid===m.id&&x.pick===p)?'#fff':'#065f2e'};border:0;border-radius:6px;padding:9px 10px;font:inherit;font-weight:700;cursor:pointer" onclick="toggle(${m.id},'${p}')">${m.odds[p].toFixed(2)}</button>`).join('')}</span></div>`}).join('');
   h+=`<details class="fold" ${idx<2?'open':''}><summary><b>${label(k)} (${days[k].length})</b><span class="foldhint">Tap to expand ▾</span></summary><div class="sheet">${rows}</div></details>`;
  });
  if(allUp.length>up.length)h+=`<button class="btn w" onclick="window.fixDays=(window.fixDays||31)+31;render()">Show next month (${allUp.length-up.length} more matches)</button>`;
@@ -347,7 +344,7 @@ function render0(){const adm=location.hash==='#admin',agt=location.hash==='#agen
  `<nav>${[['matches','Matches'],['bets','My Bets'],['results','Results']].map(([k,l])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';render()">${l}</button>`).join('')}</nav>`+
  (u?`<span style="flex:1"></span><span class="bal">${money(u.bal)} <button class="btn" style="padding:2px 9px" onclick="tab='deposit';render();scrollTo(0,0)">+</button></span><button class="btn o lo" onclick="fbAuth.signOut();db.uid=null;save();render()">Log out</button>`:`<button class="btn o" onclick="openAuth('login')">Log in</button><button class="btn" onclick="openAuth('register')">Register</button>`));
  $('#bn').innerHTML=pn?'':bnav();
- $('#app').innerHTML=adm?adminV():agt?agentV():`<section class="${an?'an':''}">${tab==='matches'?(function(){try{return matchesV()}catch(err){return '<div class="card">Loading matches… '+err.message+'</div>'}})():tab==='live'?liveV():tab==='slip'?slipV():tab==='account'?accountV():tab==='results'?resultsV():banner(tab)+(tab==='bets'?betsV():depV())}</section><aside>${tab==='slip'?'':slipV()}<div class="warn">Superbet is a demo prototype using virtual credits. 18+ · Gamble responsibly. <a href="#agent">Agents</a></div></aside>`}
+ $('#app').innerHTML=adm?adminV():agt?agentV():`<section class="${an?'an':''}">${tab==='matches'?matchesV():tab==='live'?liveV():tab==='slip'?slipV():tab==='account'?accountV():tab==='results'?resultsV():banner(tab)+(tab==='bets'?betsV():depV())}</section><aside>${tab==='slip'?'':slipV()}<div class="warn">Superbet is a demo prototype using virtual credits. 18+ · Gamble responsibly. <a href="#agent">Agents</a></div></aside>`}
 function render(){const sv=$('#stake'),keep=sv&&sv.value,foc=sv&&document.activeElement===sv;render0();const s2=$('#stake');if(s2&&keep){s2.value=keep;if($('#pr'))upd();if(foc)s2.focus()}}
 /* Optional: drop in your own licensed logo files, e.g. LOGOS['Arsenal']='logos/arsenal.png'; LGLOGOS['Premier League']='logos/pl.png' */
 const LOGOS={},LGLOGOS={},CC={"Arsenal": ["#ef0107", "#ffffff"], "Man City": ["#6cabdd", "#1c2c5b"], "Liverpool": ["#c8102e", "#f6eb61"], "Chelsea": ["#034694", "#ffffff"], "Tottenham": ["#ffffff", "#132257"], "Man United": ["#da291c", "#fbe122"], "Newcastle": ["#241f20", "#ffffff"], "Aston Villa": ["#670e36", "#95bfe5"], "Real Madrid": ["#ffffff", "#febe10"], "Barcelona": ["#a50044", "#004d98"], "Atletico Madrid": ["#cb3524", "#272e61"], "Sevilla": ["#ffffff", "#d4021d"], "Real Sociedad": ["#0067b1", "#ffffff"], "Villarreal": ["#fbe10f", "#005187"], "Athletic Club": ["#ee2523", "#ffffff"], "Valencia": ["#ffffff", "#f18a00"], "Inter": ["#0068a8", "#111111"], "AC Milan": ["#fb090b", "#111111"], "Juventus": ["#111111", "#ffffff"], "Napoli": ["#12a0d7", "#ffffff"], "Roma": ["#8e1f2f", "#f0bc42"], "Lazio": ["#87d8f7", "#ffffff"], "Atalanta": ["#1e71b8", "#111111"], "Fiorentina": ["#482e92", "#ffffff"], "Bayern Munich": ["#dc052d", "#ffffff"], "Dortmund": ["#fde100", "#111111"], "Leverkusen": ["#e32221", "#111111"], "RB Leipzig": ["#ffffff", "#dd0741"], "Stuttgart": ["#ffffff", "#e32219"], "Frankfurt": ["#e1000f", "#111111"], "Freiburg": ["#111111", "#e2001a"], "Wolfsburg": ["#65b32e", "#ffffff"], "PSG": ["#004170", "#da291c"], "Marseille": ["#2faee0", "#ffffff"], "Monaco": ["#e51d2a", "#ffffff"], "Lyon": ["#ffffff", "#1c3f94"], "Lille": ["#e01e13", "#1b2a5a"], "Nice": ["#111111", "#e2001a"], "Lens": ["#fdd000", "#e2001a"], "Rennes": ["#e13327", "#111111"], "Asante Kotoko": ["#c8102e", "#ffffff"], "Hearts of Oak": ["#f5b301", "#1b4d9c"], "Medeama": ["#fbe122", "#111111"], "Aduana Stars": ["#fcd116", "#006b3f"], "Bibiani Gold Stars": ["#fcd116", "#111111"], "Dreams FC": ["#1a3d8f", "#ffffff"], "Berekum Chelsea": ["#1a3d8f", "#fcd116"], "Samartex": ["#006b3f", "#fcd116"]};
@@ -430,17 +427,17 @@ function buildHero(){const h=$('#hero');h.innerHTML=`<div class="hs">${SL.map((s
  let k=0;setInterval(()=>{const a=h.querySelectorAll('.sl'),d=h.querySelectorAll('.dots i');a[k].classList.remove('on');d[k].classList.remove('on');k=(k+1)%a.length;a[k].classList.add('on');d[k].classList.add('on')},4000)}
 
 /* ===== REAL LIVE FEED (ESPN scoreboard) ===== */
-const FEED={'Premier League':'eng.1','La Liga':'esp.1','Serie A':'ita.1','Bundesliga':'ger.1','Ligue 1':'fra.1','Ghana Premier League':'gha.1'};
+const FEED={'Premier League':'soccer/eng.1','La Liga':'soccer/esp.1','Serie A':'soccer/ita.1','Bundesliga':'soccer/ger.1','Ligue 1':'soccer/fra.1','Ghana Premier League':'soccer/gha.1','🏀 NBA':'basketball/nba','🏀 WNBA':'basketball/wnba','🏀 NCAA Basketball':'basketball/mens-college-basketball','🏀 NCAA Women':'basketball/womens-college-basketball','🏈 NFL':'football/nfl','🏈 College Football':'football/college-football','⚾ MLB Baseball':'baseball/mlb','🏒 NHL Hockey':'hockey/nhl','🎾 ATP Tennis':'tennis/atp','🎾 WTA Tennis':'tennis/wta','⛳ PGA Golf':'golf/pga','🥊 UFC':'mma/ufc','🏎 Formula 1':'racing/f1'};
 const amDec=v=>{v=+v;if(!v)return null;return +(v>0?1+v/100:1+100/Math.abs(v)).toFixed(2)};
 async function loadFeed(far){
  const fmt=d=>d.toISOString().slice(0,10).replace(/-/g,'');
- const ranges=[],chunks=far?26:1;
- for(let i=0;i<chunks;i++){const a=new Date(Date.now()+(i*7-1)*864e5),b=new Date(Date.now()+((i+1)*7-1)*864e5);ranges.push(fmt(a)+'-'+fmt(b))}
+ const ranges=[],chunks=far?6:1,step=far?31:7;
+ for(let i=0;i<chunks;i++){const a=new Date(Date.now()+(i*step-1)*864e5),b=new Date(Date.now()+((i+1)*step-1)*864e5);ranges.push(fmt(a)+'-'+fmt(b))}
  let all=[];const jobs=[];Object.keys(FEED).forEach(lg=>ranges.forEach(range=>jobs.push([lg,range])));
  await Promise.all(jobs.map(async ([lg,range])=>{
   try{
-   let r=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+FEED[lg]+'/scoreboard?dates='+range+'&limit=200');
-   if(!r.ok)r=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+FEED[lg]+'/scoreboard');
+   let r=await fetch('https://site.api.espn.com/apis/site/v2/sports/'+FEED[lg]+'/scoreboard?dates='+range+'&limit=200');
+   if(!r.ok)r=await fetch('https://site.api.espn.com/apis/site/v2/sports/'+FEED[lg]+'/scoreboard');
    const j=await r.json();
    (j.events||[]).forEach(ev=>{
     const c=(ev.competitions||[])[0];if(!c)return;
@@ -451,7 +448,7 @@ async function loadFeed(far){
     const o=(c.odds||[])[0]||{};
     const odds={'1':amDec(o.homeTeamOdds&&o.homeTeamOdds.moneyLine),X:amDec(o.drawOdds&&o.drawOdds.moneyLine),'2':amDec(o.awayTeamOdds&&o.awayTeamOdds.moneyLine),O:amDec(o.overOdds),U:amDec(o.underOdds)};
     const hs=+home.score||0,as=+away.score||0,ko=new Date(ev.date).getTime();
-    all.push({id:+ev.id||ev.id,h:home.team.displayName,a:away.team.displayName,lg,ko,end:ko+72e5,done:st==='post',real:1,
+    all.push({sport:FEED[lg].split('/')[0],id:+ev.id||ev.id,h:home.team.displayName,a:away.team.displayName,lg,ko,end:ko+72e5,done:st==='post',real:1,
      res:{h:hs,a:as},ev:[],odds,state:st,clock:clock||'',
      liveText:st==='post'?'FT '+hs+'-'+as:st==='in'?'LIVE '+(clock||'')+' '+hs+'-'+as:new Date(ko).toLocaleString([],{weekday:'short',hour:'2-digit',minute:'2-digit'})});
    });
