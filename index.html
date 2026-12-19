@@ -172,7 +172,7 @@ const totalOdds=()=>+slip.reduce((a,s)=>a*s.odds,1).toFixed(2);
 function placeBet(){const u=user();if(!u)return openAuth('login');const st=+$('#stake').value;
  if(!slip.length)return toast('Add a selection first');if(!(st>=1))return toast('Minimum stake is GHS 1');if(slip.some(s=>{const m=db.matches.find(m=>m.id===s.mid);return !m||Date.now()>=m.ko}))return toast('A match has kicked off – remove it from your slip');if(st>u.bal)return toast('Insufficient balance – please deposit');
  u.bal=+(u.bal-st).toFixed(2);const od=totalOdds();
- db.bets.unshift({id:'SB-'+Math.random().toString(36).slice(2,8).toUpperCase(),uid:u.id,legs:slip.map(s=>({...s})),stake:st,odds:od,ret:+(st*od).toFixed(2),status:'open',at:now()});
+ const _bet={id:'SB-'+Math.random().toString(36).slice(2,8).toUpperCase(),uid:u.id,legs:slip.map(s=>({...s})),stake:st,odds:od,ret:+(st*od).toFixed(2),status:'open',at:now()};db.bets.unshift(_bet);cloudSet('bets',_bet.id,_bet);
  slip=[];save();toast('Bet placed ✓');tab='bets';render()}
 function won(leg,r){const g=r.h+r.a;return leg.pick==='1'?r.h>r.a:leg.pick==='2'?r.a>r.h:leg.pick==='X'?r.h===r.a:leg.pick==='O'?g>2.5:g<2.5}
 function settle(){db.matches.forEach(m=>{if(!m.done){m.ko=Math.min(m.ko,Date.now()-DUR);m.end=Date.now()-1}});tick();toast('All open matches finished');render()}
@@ -201,7 +201,7 @@ function openAuth(mode){const d=$('#dlg'),reg=mode==='register';
    save();d.close();render();toast(reg?'Account created':'Welcome back');
   }catch(err){toast(err.message||'Login failed')}}}
 function deposit(){const u=user(),amt=+$('#amt').value;if(!(amt>=5))return toast('Minimum deposit is GHS 5');
- u.bal=+(u.bal+amt).toFixed(2);db.deposits.unshift({id:'DP-'+Math.random().toString(36).slice(2,8).toUpperCase(),uid:u.id,amt,method:$('#mth').value,at:now()});save();toast('Deposit successful (demo credits)');render()}
+ u.bal=+(u.bal+amt).toFixed(2);const _dep={id:'DP-'+Math.random().toString(36).slice(2,8).toUpperCase(),uid:u.id,amt,method:$('#mth').value,at:now()};db.deposits.unshift(_dep);cloudSet('deposits',_dep.id,_dep);save();toast('Deposit successful (demo credits)');render()}
 
 /* ---------- USER VIEWS ---------- */
 function matchesV(){const n=Date.now();
@@ -228,8 +228,23 @@ function depV(){const u=user();if(!u)return '<div class="card">Log in to deposit
 /* ---------- ADMIN ---------- */
 const uname=id=>{const u=db.users.find(u=>u.id===id);return u?e(u.email):'—'};
 
-function addWorker(){const n=$('#wn').value.trim();if(!n)return toast('Enter worker name');db.workers=db.workers||[];db.workers.push({id:Date.now(),name:n,phone:$('#wp').value.trim(),role:$('#wr').value.trim(),share:+$('#wc').value||0,at:now()});save();toast('Worker added');render()}
-function adminV(){if(!isAdmin())return `<div class="card full" style="max-width:360px;margin:30px auto"><h3 style="margin-top:0">Superbet Admin</h3><label>Username</label><input id="au"><label>Password</label><input id="ap" type="password"><button class="btn w" onclick="if($('#au').value==='admin'&&$('#ap').value==='admin123'){sessionStorage.sbadm='1';render()}else toast('Invalid credentials')">Sign in</button><p class="mu">Demo login: admin / admin123</p></div>`;
+function addWorker(){const n=$('#wn').value.trim();if(!n)return toast('Enter worker name');db.workers=db.workers||[];const _w={id:Date.now(),name:n,phone:$('#wp').value.trim(),role:$('#wr').value.trim(),share:+$('#wc').value||0,at:now()};db.workers.push(_w);cloudSet('workers',_w.id,_w);save();toast('Worker added');render()}
+
+/* ===== ONE-LINK CLOUD DATA (Firestore) ===== */
+const cloudSet=(c,id,o)=>{try{fbDb.collection(c).doc(String(id)).set(o,{merge:true}).catch(()=>{})}catch(x){}};
+async function loadAdminData(){
+ try{
+  const cols=['users','bets','deposits','workers','agents'];const out={};
+  for(const c of cols){const snap=await fbDb.collection(c).get();out[c]=snap.docs.map(d=>({id:d.id,...d.data()}))}
+  if(out.users.length)db.users=out.users.map(u=>({bal:0,at:'',...u,bal:+u.bal||0}));
+  if(out.bets.length)db.bets=out.bets;
+  if(out.deposits.length)db.deposits=out.deposits;
+  if(out.workers.length)db.workers=out.workers;
+  if(out.agents.length)db.agents=out.agents;
+  window.cloudAt=new Date().toLocaleTimeString();save();render();toast('Admin data updated from Firebase ✓');
+ }catch(err){toast('Firebase rules blocking admin data: '+err.message)}
+}
+function adminV(){if(!isAdmin())return `<div class="card full" style="max-width:360px;margin:30px auto"><h3 style="margin-top:0">Superbet Admin</h3><label>Username</label><input id="au"><label>Password</label><input id="ap" type="password"><button class="btn w" onclick="if($('#au').value==='admin'&&$('#ap').value==='admin123'){sessionStorage.sbadm='1';render();loadAdminData()}else toast('Invalid credentials')">Sign in</button><p class="mu">Demo login: admin / admin123</p></div>`;
  const dep=db.deposits.reduce((a,d)=>a+d.amt,0),st=db.bets.reduce((a,x)=>a+x.stake,0),pay=db.bets.filter(x=>x.status==='won').reduce((a,x)=>a+x.ret,0);
  const T={overview:`<div class="stats"><div class="card"><span class="mu">Registered users</span><h3>${db.users.length}</h3></div><div class="card"><span class="mu">Agents</span><h3>${db.agents.length}</h3></div><div class="card"><span class="mu">Total deposits</span><h3>${money(dep)}</h3></div><div class="card"><span class="mu">Total stakes</span><h3>${money(st)}</h3></div><div class="card"><span class="mu">Payouts</span><h3>${money(pay)}</h3></div><div class="card"><span class="mu">Total amount made (house)</span><h3>${money(st-pay)}</h3></div></div>
  <div class="card"><b>Latest registrations</b>${tbl(['Name','Email','Joined'],db.users.slice(-5).reverse().map(u=>[e(u.name),e(u.email),u.at]))}</div><div class="card"><b>Latest deposits</b>${tbl(['Ref','User','Amount','Time'],db.deposits.slice(0,5).map(d=>[d.id,uname(d.uid),money(d.amt),d.at]))}</div>`,
@@ -239,7 +254,7 @@ function adminV(){if(!isAdmin())return `<div class="card full" style="max-width:
  workers:`<div class="card"><b>Add worker</b><label>Full name</label><input id="wn"><label>Phone</label><input id="wp"><label>Role</label><input id="wr" placeholder="e.g. Support, Cashier, Marketer"><label>Income share % of total amount made</label><input id="wc" type="number" min="0" max="100" value="5"><button class="btn w" onclick="addWorker()">Add worker</button></div><div class="card"><b>Workers and income</b>${tbl(['Worker','Phone','Role','Share','Income','Joined'],(db.workers||[]).map(w=>[e(w.name),e(w.phone||'—'),e(w.role||'—'),w.share+'%',money(Math.max(0,st-pay)*w.share/100),w.at]))}<p class="mu">Income = share % of total amount made (stakes minus payouts). Total amount made now: <b>${money(st-pay)}</b></p></div>`,
 bets:`<div class="card">${tbl(['Ref','User','Legs','Odds','Stake','Return','Status'],db.bets.map(x=>[x.id,uname(x.uid),x.legs.length,x.odds,money(x.stake),money(x.ret),`<span class="tag ${x.status}">${x.status}</span>`]))}</div>`,
  matches:`<div class="card"><button class="btn" onclick="settle()">Finish all matches now &amp; settle bets</button><p class="mu">Matches now run automatically (about 30 seconds each) and bets settle on their own. Use this to skip ahead.</p>${tbl(['Match','1','X','2','Result'],[...db.matches].reverse().slice(0,20).map(m=>[e(m.h)+' vs '+e(m.a),m.odds['1'],m.odds.X,m.odds['2'],m.done?m.res.h+':'+m.res.a:'Open']))}</div>`};
- return `<div class="full"><div class="row"><h2 style="margin:0">Admin dashboard</h2><button class="btn o" onclick="delete sessionStorage.sbadm;render()">Sign out</button></div><nav style="margin:10px 0;overflow-x:auto">${Object.keys(T).map(k=>`<button class="${adminTab===k?'on':''}" onclick="adminTab='${k}';render()">${k[0].toUpperCase()+k.slice(1)}</button>`).join('')}</nav>${T[adminTab]}</div>`}
+ return `<div class="full"><div class="row"><h2 style="margin:0">Admin dashboard <small class="mu">${window.cloudAt?'· Firebase updated '+window.cloudAt:''}</small></h2><button class="btn" onclick="loadAdminData()">↻ Refresh data</button><button class="btn o" onclick="delete sessionStorage.sbadm;render()">Sign out</button></div><nav style="margin:10px 0;overflow-x:auto">${Object.keys(T).map(k=>`<button class="${adminTab===k?'on':''}" onclick="adminTab='${k}';render()">${k[0].toUpperCase()+k.slice(1)}</button>`).join('')}</nav>${T[adminTab]}</div>`}
 
 /* ---------- AGENT (SUB-ADMIN) ---------- */
 let agMode='login';
@@ -249,7 +264,7 @@ const cp=t=>{try{navigator.clipboard.writeText(t).then(()=>toast('Copied ✓'),(
 function agentAuth(){const em=$('#ge').value.trim().toLowerCase(),pw=$('#gp').value;if(!em||pw.length<4)return toast('Enter email and a password (4+ chars)');
  if(agMode==='register'){const nm=$('#gn').value.trim();if(!nm)return toast('Enter your name');if(db.agents.some(a=>a.email===em))return toast('Email already registered');
   let c;do{c=Math.random().toString(36).slice(2,10).toUpperCase()}while(c.length<8||db.agents.some(a=>a.code===c));
-  const a={id:Date.now(),name:nm,email:em,pw,code:c,at:now()};db.agents.push(a);db.aid=a.id}
+  const a={id:Date.now(),name:nm,email:em,pw,code:c,at:now()};db.agents.push(a);cloudSet('agents',a.id,a);db.aid=a.id}
  else{const a=db.agents.find(a=>a.email===em&&a.pw===pw);if(!a)return toast('Wrong email or password');db.aid=a.id}
  save();render()}
 function agentV(){const a=agent(),reg=agMode==='register';
