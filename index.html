@@ -82,6 +82,13 @@ html{overflow-x:hidden}body{max-width:100vw}main>*{min-width:0}*{-webkit-tap-hig
 </style></head><body>
 <header id="hd"></header><div id="hero"></div><main id="app"></main><div id="toast"></div><div class="bnav" id="bn"></div>
 <dialog id="dlg"></dialog>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+firebase.initializeApp({apiKey:"AIzaSyAz15q8FCZR-TKwY4OTNlyKl52QJvxBxIo",authDomain:"superbet-46f21.firebaseapp.com",projectId:"superbet-46f21",storageBucket:"superbet-46f21.firebasestorage.app",messagingSenderId:"556343134357",appId:"1:556343134357:web:87e178f33049443aecf39c"});
+const fbAuth=firebase.auth(),fbDb=firebase.firestore();
+</script>
 <script>
 const $=s=>document.querySelector(s),e=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),money=n=>'GHS '+Number(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}),now=()=>new Date().toLocaleString();
 const LEAGUES={'Premier League':['Arsenal','Man City','Liverpool','Chelsea','Tottenham','Man United','Newcastle','Aston Villa'],'La Liga':['Real Madrid','Barcelona','Atletico Madrid','Sevilla','Real Sociedad','Villarreal','Athletic Club','Valencia'],'Serie A':['Inter','AC Milan','Juventus','Napoli','Roma','Lazio','Atalanta','Fiorentina'],'Bundesliga':['Bayern Munich','Dortmund','Leverkusen','RB Leipzig','Stuttgart','Frankfurt','Freiburg','Wolfsburg'],'Ligue 1':['PSG','Marseille','Monaco','Lyon','Lille','Nice','Lens','Rennes'],'Ghana Premier League':['Asante Kotoko','Hearts of Oak','Medeama','Aduana Stars','Bibiani Gold Stars','Dreams FC','Berekum Chelsea','Samartex']};
@@ -89,7 +96,8 @@ let db;try{db=JSON.parse(localStorage.superbet)}catch(x){}
 db=db||{users:[],deposits:[],bets:[],matches:[],uid:null,seq:1};
 db.agents=db.agents||[];db.aid=db.aid||null;
 let REF='';try{const q=new URLSearchParams(location.search).get('ref');if(q){REF=q.toUpperCase();try{localStorage.sbref=REF}catch(x){}}else{REF=localStorage.sbref||''}}catch(x){}
-const save=()=>{try{localStorage.superbet=JSON.stringify(db)}catch(x){}};
+const save=()=>{try{localStorage.superbet=JSON.stringify(db)}catch(x){}
+ const u=db.users.find(x=>x.id===db.uid);if(u&&fbAuth.currentUser&&fbAuth.currentUser.uid===u.id){fbDb.collection('users').doc(u.id).set({name:u.name||'',email:u.email||'',phone:u.phone||'',bal:+u.bal||0,ref:u.ref||''},{merge:true}).catch(()=>{})}};
 const DUR=30000;
 function plan(m,d){const x=Math.random()*100,[a,b]=m.p;let h,aw;if(x<a){h=R(1,4);aw=R(0,h-1)}else if(x<a+b){h=aw=R(0,3)}else{aw=R(1,4);h=R(0,aw-1)}
  m.res={h,a:aw};m.ev=[...Array(h).fill('h'),...Array(aw).fill('a')].map(s=>({s,t:R(1,90)})).sort((p,q)=>p.t-q.t);m.ko=Date.now()+d;m.end=m.ko+DUR}
@@ -133,10 +141,24 @@ function openAuth(mode){const d=$('#dlg'),reg=mode==='register';
  d.innerHTML=`<h3 style="margin-top:0">${reg?'Create account':'Log in'}</h3>${reg?'<label>Full name</label><input id="n">':''}<label>Email</label><input id="em" type="email">${reg?'<label>Phone</label><input id="ph" type="tel">':''}<label>Password</label><input id="pw" type="password">${reg?'<label>Referral code (optional)</label><input id="rc" value="'+e(REF)+'" style="text-transform:uppercase">':''}
  <button class="btn w" id="go">${reg?'Register':'Log in'}</button><p class="mu" style="text-align:center"><a href="#" id="sw">${reg?'Have an account? Log in':'New here? Register'}</a></p>`;d.showModal();
  $('#sw').onclick=ev=>{ev.preventDefault();openAuth(reg?'login':'register')};
- $('#go').onclick=()=>{const em=$('#em').value.trim().toLowerCase(),pw=$('#pw').value;if(!em||pw.length<4)return toast('Enter email and a password (4+ chars)');
-  if(reg){if(db.users.some(u=>u.email===em))return toast('Email already registered');const rc=($('#rc')?$('#rc').value:'').trim().toUpperCase(),ag=db.agents.find(a=>a.code===rc);if(rc&&!ag)return toast('Referral code not found');const u={id:Date.now(),name:$('#n').value.trim()||em,email:em,phone:$('#ph').value.trim(),pw,bal:0,at:now(),ref:ag?ag.code:''};db.users.push(u);db.uid=u.id}
-  else{const u=db.users.find(u=>u.email===em&&u.pw===pw);if(!u)return toast('Wrong email or password');db.uid=u.id}
-  save();d.close();render()}}
+ $('#go').onclick=async()=>{const em=$('#em').value.trim().toLowerCase(),pw=$('#pw').value;if(!em||pw.length<6)return toast('Enter email and a password (6+ chars)');
+  try{
+   if(reg){const rc=($('#rc')?$('#rc').value:'').trim().toUpperCase(),ag=db.agents.find(a=>a.code===rc);if(rc&&!ag)return toast('Referral code not found');
+    const cred=await fbAuth.createUserWithEmailAndPassword(em,pw);
+    const u={id:cred.user.uid,name:$('#n').value.trim()||em,email:em,phone:$('#ph').value.trim(),bal:0,at:now(),ref:ag?ag.code:''};
+    db.users=db.users.filter(x=>x.id!==u.id);db.users.push(u);db.uid=u.id;
+    await fbDb.collection('users').doc(u.id).set({name:u.name,email:u.email,phone:u.phone,bal:0,ref:u.ref,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+   }else{
+    const cred=await fbAuth.signInWithEmailAndPassword(em,pw);
+    const doc=await fbDb.collection('users').doc(cred.user.uid).get();
+    const data=doc.exists?doc.data():{};
+    let u=db.users.find(x=>x.id===cred.user.uid);
+    if(!u){u={id:cred.user.uid,name:data.name||em,email:em,phone:data.phone||'',bal:+data.bal||0,at:now(),ref:data.ref||''};db.users.push(u)}
+    else{u.name=data.name||u.name;u.phone=data.phone||u.phone;u.bal=+data.bal||0}
+    db.uid=u.id;
+   }
+   save();d.close();render();toast(reg?'Account created':'Welcome back');
+  }catch(err){toast(err.message||'Login failed')}}
 function deposit(){const u=user(),amt=+$('#amt').value;if(!(amt>=5))return toast('Minimum deposit is GHS 5');
  u.bal=+(u.bal+amt).toFixed(2);db.deposits.unshift({id:'DP-'+Math.random().toString(36).slice(2,8).toUpperCase(),uid:u.id,amt,method:$('#mth').value,at:now()});save();toast('Deposit successful (demo credits)');render()}
 
@@ -196,7 +218,7 @@ function liveV(){const n=Date.now(),L=db.matches.filter(m=>!m.done&&m.lg&&n>=m.k
  return L.length?L.map(m=>`<div class="card"><div class="row"><span class="mu" style="display:inline-flex;align-items:center;gap:6px">${lgLogo(m.lg,16)}${m.lg}</span><b class="cd" data-id="${m.id}" style="color:var(--r)">${cdText(m)}</b></div><div class="tm">${crest(m.h,30)}<b>${e(m.h)}</b></div><div class="tm">${crest(m.a,30)}<b>${e(m.a)}</b></div></div>`).join(''):'<div class="card">No matches in play right now. Check the Home tab for the next kickoffs.</div>'}
 function accountV(){const u=user(),ag='<p class="mu" style="text-align:center"><a href="#agent">Agent login</a></p>';
  if(!u)return `<div class="card" style="text-align:center"><h3 style="margin-top:0">Welcome to Superbet</h3><p class="mu">Log in or create an account to deposit and bet.</p><button class="btn w" onclick="openAuth('login')">Log in</button><div style="height:8px"></div><button class="btn o w" onclick="openAuth('register')">Register</button></div>`+ag;
- return `<div class="card"><b>${e(u.name)}</b><br><small class="mu">${e(u.email)}</small><div class="row" style="margin-top:10px"><span class="mu">Balance</span><b>${money(u.bal)}</b></div></div><div class="card"><button class="btn w" onclick="tab='deposit';render()">Deposit</button><div style="height:8px"></div><button class="btn o w" onclick="tab='results';render()">Results</button><div style="height:8px"></div><button class="btn o w" onclick="db.uid=null;save();tab='matches';render()">Log out</button></div>`+ag}
+ return `<div class="card"><b>${e(u.name)}</b><br><small class="mu">${e(u.email)}</small><div class="row" style="margin-top:10px"><span class="mu">Balance</span><b>${money(u.bal)}</b></div></div><div class="card"><button class="btn w" onclick="tab='deposit';render()">Deposit</button><div style="height:8px"></div><button class="btn o w" onclick="tab='results';render()">Results</button><div style="height:8px"></div><button class="btn o w" onclick="fbAuth.signOut();db.uid=null;save();tab='matches';render()">Log out</button></div>`+ag}
 const IC={home:'<path d="M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',live:'<circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/>',slip:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',bets:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h3"/>',acc:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'};
 function bnav(){const t=tab,it=(k,ic,l,on,cls)=>`<button class="${on?'on ':''}${cls||''}" onclick="tab='${k}';render();scrollTo(0,0)"><span class="ic"><svg viewBox="0 0 24 24">${IC[ic]}</svg>${k==='slip'&&slip.length?`<i class="bdg">${slip.length}</i>`:''}</span>${l}</button>`;
  return it('matches','home','Home',t==='matches')+it('live','live','Live',t==='live')+it('slip','slip','Betslip',t==='slip','mid')+it('bets','bets','My Bets',t==='bets')+it('account','acc','Account',['account','deposit','results'].includes(t))}
@@ -299,5 +321,5 @@ const SL=[{t:'Premier League',s:'Bet on every English matchday',f:'Premier Leagu
 const banner=t=>{const b=t==='bets',s=SL[b?2:4];return `<div class="bn" style="background:linear-gradient(120deg,${s.bg[0]},${s.bg[1]})"><div><h2>${b?'Track every win':'Fund your game'}</h2><p>${b?'All your singles and multiples in one place':'Instant demo deposits via mobile money'}</p></div>${pimg(s)}</div>`};
 function buildHero(){const h=$('#hero');h.innerHTML=`<div class="hs">${SL.map((s,i)=>`<div class="sl${i?'':' on'}" style="background:linear-gradient(120deg,${s.bg[0]},${s.bg[1]})"><div>${lgLogo(s.f,40)}<br><small>FEATURED</small><h2>${s.t.replace('&','&amp;')}</h2><p>${s.s}</p><button class="btn" onclick="flt='${s.f}';render()">Bet now</button></div>${pimg(s)}</div>`).join('')}<div class="dots">${SL.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div></div>`;
  let k=0;setInterval(()=>{const a=h.querySelectorAll('.sl'),d=h.querySelectorAll('.dots i');a[k].classList.remove('on');d[k].classList.remove('on');k=(k+1)%a.length;a[k].classList.add('on');d[k].classList.add('on')},4000)}
-buildHero();addEventListener('hashchange',render);addEventListener('storage',ev=>{if(ev.key!=='superbet'||!ev.newValue)return;try{const uid=db.uid,aid=db.aid;db=JSON.parse(ev.newValue);db.uid=uid;db.aid=aid;db.agents=db.agents||[];if(!noRender())softRender()}catch(x){}});render();tick();setInterval(tick,1000);
+buildHero();fbAuth.onAuthStateChanged(async fu=>{if(!fu)return;try{const doc=await fbDb.collection('users').doc(fu.uid).get();const data=doc.exists?doc.data():{};let u=db.users.find(x=>x.id===fu.uid);if(!u){u={id:fu.uid,name:data.name||fu.email,email:fu.email,phone:data.phone||'',bal:+data.bal||0,at:now(),ref:data.ref||''};db.users.push(u)}else{u.bal=+data.bal||0;u.name=data.name||u.name}db.uid=fu.uid;try{localStorage.superbet=JSON.stringify(db)}catch(x){}render()}catch(x){}});addEventListener('hashchange',render);addEventListener('storage',ev=>{if(ev.key!=='superbet'||!ev.newValue)return;try{const uid=db.uid,aid=db.aid;db=JSON.parse(ev.newValue);db.uid=uid;db.aid=aid;db.agents=db.agents||[];if(!noRender())softRender()}catch(x){}});render();tick();setInterval(tick,1000);
 </script></body></html>
