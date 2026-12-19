@@ -23,9 +23,17 @@ details.fold summary::-webkit-details-marker{display:none}.hint{color:#00a651;fo
 input{width:100%;padding:12px;margin:6px 0;border:1px solid #cfd8cf;border-radius:8px;font:inherit}
 #toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:#14201a;color:#fff;padding:10px 18px;border-radius:99px;display:none;z-index:20}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px;border-bottom:1px solid #eef1ee;text-align:left}
+.bnav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #e3e8e3;display:flex;z-index:8}
+.bnav button{flex:1;background:none;border:0;padding:9px 2px;font:inherit;font-size:12px;cursor:pointer;color:#556}
+.bnav button.on{color:#00a651;font-weight:800}.wrap{padding-bottom:90px}
+.topgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.topcard{background:#fff;border:1px solid #e3e8e3;border-radius:12px;padding:12px}
+.vs{display:flex;justify-content:space-between;align-items:center;text-align:center;gap:6px}.vs b{font-size:20px}
+.tiles{display:flex;gap:10px;overflow-x:auto;padding:6px 0}.tile{flex:none;width:118px;background:#fff;border:1px solid #e3e8e3;border-radius:12px;padding:12px;text-align:center;cursor:pointer}
+.tile.on{border-color:#00a651;background:#eafff2}.cash{background:#0b7a3e;color:#fff;border:0;width:100%;padding:14px;border-radius:9px;font:inherit;font-weight:800;cursor:pointer}
+.help{position:fixed;right:14px;bottom:84px;background:#00a651;color:#fff;border:0;border-radius:99px;padding:12px 16px;font-weight:800;z-index:8;cursor:pointer}
 </style></head><body>
 <header><div class="logo">Superbet<small>SPORTSBOOK v11</small></div><div style="flex:1"></div><span id="auth"></span></header>
-<div class="wrap" id="app"></div><div id="slipbar" onclick="showSlip()"></div><div id="toast"></div>
+<div class="wrap" id="app"></div><button class="help" onclick="toast('Support coming soon')">Need help? 🎧</button><nav class="bnav" id="bnav"></nav><div id="slipbar" onclick="showSlip()"></div><div id="toast"></div>
 <div class="modal" id="modal"><div class="box" id="mbox"></div></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -36,11 +44,11 @@ const fbAuth=firebase.auth(),fbDb=firebase.firestore();
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2600)};
 FEED={'Premier League':'eng.1','La Liga':'esp.1','Serie A':'ita.1','Bundesliga':'ger.1','Ligue 1':'fra.1','Ghana Premier League':'gha.1'};
-let matches=[],slip=[],sportF='all',showMonths=1,me=null,myBal=0,feedMsg='Loading matches…';
+let matches=[],slip=[],sportF='all',showMonths=1,me=null,myBal=0,feedMsg='Loading matches…',view='home',mkt='1X2',tf=0,myBets=[],betsTab='open';
 try{matches=JSON.parse(localStorage.sbMatches||'[]')}catch(x){}
 const amDec=v=>{v=+v;return v?(v>0?1+v/100:1+100/Math.abs(v)):null};
 function oddsFor(m){if(!m.odds)m.odds={};const h=Math.abs([...(m.h+m.a)].reduce((a,c)=>a*31+c.charCodeAt(0),7));
- const b={'1':1.6+(h%180)/100,X:2.9+(h%90)/100,'2':1.7+((h>>3)%220)/100};
+ const b={'1':1.6+(h%180)/100,X:2.9+(h%90)/100,'2':1.7+((h>>3)%220)/100,O:1.75+(h%60)/100,U:1.85+((h>>5)%60)/100,'1X':1.25+(h%50)/100,'12':1.2+((h>>2)%45)/100,X2:1.3+((h>>4)%55)/100,GG:1.7+(h%70)/100,NG:1.9+((h>>6)%65)/100,H1:2.4+(h%120)/100,H2:2.6+((h>>7)%130)/100};
  for(const k in b)if(!m.odds[k])m.odds[k]=+b[k].toFixed(2);return m.odds}
 async function loadFeed(months){
  const fmt=d=>d.toISOString().slice(0,10).replace(/-/g,'');
@@ -70,11 +78,11 @@ async function loadFeed(months){
  }
 }
 function row(m){
- const picks=m.sport==='soccer'?['1','X','2']:['1','2'];oddsFor(m);
+ const MK={'1X2':['1','X','2'],'Over/Under':['O','U'],'Double Chance':['1X','12','X2'],'GG/NG':['GG','NG'],Handicap:['H1','H2']};const picks=m.sport==='soccer'?(MK[mkt]||['1','X','2']):['1','2'];oddsFor(m);
  const when=m.state==='in'?'<span class="live">● LIVE '+esc(m.clock)+' '+m.hs+'-'+m.as+'</span>'
   :m.state==='post'?'FT '+m.hs+'-'+m.as
   :new Date(m.ko).toLocaleString([],{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:false});
- return '<div class="mrow"><div class="teams"><small>'+when+' · '+esc(m.lg)+'</small><br><b>'+esc(m.h)+'</b><br><b>'+esc(m.a)+'</b></div>'
+ return '<div class="mrow"><div class="teams" onclick="matchDetail(\''+m.id+'\')" style="cursor:pointer"><small>'+when+' · '+esc(m.lg)+'</small><br><b>'+esc(m.h)+'</b><br><b>'+esc(m.a)+'</b></div>'
   +(m.state==='post'?'':'<div class="odds">'+picks.map(p=>'<button class="'+(slip.some(s=>s.mid===m.id&&s.pick===p)?'on':'')+'" onclick="toggle(\''+m.id+'\',\''+p+'\')">'+m.odds[p].toFixed(2)+'</button>').join('')+'</div>')+'</div>';
 }
 function toggle(mid,pick){const m=matches.find(x=>x.id===mid),i=slip.findIndex(s=>s.mid===mid);
@@ -83,19 +91,30 @@ function toggle(mid,pick){const m=matches.find(x=>x.id===mid),i=slip.findIndex(s
 function render(){
  $('#auth').innerHTML=me?'<b>GHS '+myBal.toFixed(2)+'</b> <button class="btn o" onclick="fbAuth.signOut()">Log out</button>'
   :'<button class="btn o" onclick="authBox(0)">Log in</button> <button class="btn" onclick="authBox(1)">Register</button>';
+ $('#bnav').innerHTML=[['home','🏠 Home'],['live','📡 Live'],['slip','🧾 Betslip'+(slip.length?' ('+slip.length+')':'')],['bets','🎟 My Bets'],['account','👤 Account']].map(x=>'<button class="'+(view===x[0]?'on':'')+'" onclick="go(\''+x[0]+'\')">'+x[1]+'</button>').join('');
  if(location.hash==='#admin')return adminView();
+ if(view==='bets')return betsView();
+ if(view==='account')return accountView();
+ if(view==='live'){sportF=sportF}
  const now=Date.now(),ok=m=>sportF==='all'||m.sport===sportF;
  const live=matches.filter(m=>ok(m)&&m.state==='in');
  const today=new Date().toDateString();
  const results=matches.filter(m=>ok(m)&&m.state==='post'&&new Date(m.ko).toDateString()===today);
  const limit=now+showMonths*31*864e5;
- const future=matches.filter(m=>ok(m)&&m.state==='pre'&&m.ko>now&&m.ko<=limit);
+ const future=matches.filter(m=>ok(m)&&m.state==='pre'&&m.ko>now&&m.ko<=limit&&(!tf||m.ko<=now+tf*36e5));
  const allFuture=matches.filter(m=>ok(m)&&m.state==='pre'&&m.ko>now).length;
  const days={};future.forEach(m=>{const k=new Date(m.ko).toDateString();(days[k]=days[k]||[]).push(m)});
  let h='<div class="hero"><small>FEATURED</small><h1>All leagues. All sports.</h1><p>Football, NBA, NFL, baseball, hockey and more, today to 6 months ahead.</p></div>';
  h+='<div class="chips">'+[['all','All sports'],['soccer','⚽ Football'],['basketball','🏀 Basketball'],['football','🏈 NFL'],['baseball','⚾ Baseball'],['hockey','🏒 Hockey'],['tennis','🎾 Tennis'],['mma','🥊 UFC'],['golf','⛳ Golf'],['racing','🏎 F1']]
   .map(x=>'<button class="'+(sportF===x[0]?'on':'')+'" onclick="sportF=\''+x[0]+'\';render()">'+x[1]+'</button>').join('')+'</div>';
  h+='<p style="color:#6b7a6f">'+feedMsg+'</p>';
+ const top=matches.filter(m=>ok(m)&&m.state==='pre'&&m.ko>now).slice(0,2);
+ if(top.length&&view==='home')h+='<h2>Top matches</h2><div class="topgrid">'+top.map(m=>{oddsFor(m);return '<div class="topcard"><small style="color:#6b7a6f">PRE-MATCH</small><div class="vs"><span>'+esc(m.h)+'</span><b>'+new Date(m.ko).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false})+'</b><span>'+esc(m.a)+'</span></div><div class="odds" style="margin-top:10px">'+['1','X','2'].map(p=>'<button style="flex:1" class="'+(slip.some(x=>x.mid===m.id&&x.pick===p)?'on':'')+'" onclick="toggle(\''+m.id+'\',\''+p+'\')">'+p+'<br>'+m.odds[p].toFixed(2)+'</button>').join('')+'</div><small style="color:#6b7a6f">'+esc(m.lg)+' · <a href="#" onclick="matchDetail(\''+m.id+'\');return false">More markets ›</a></small></div>'}).join('')+'</div>';
+ const tileLgs=['Premier League','Champions League','La Liga','Serie A','Bundesliga','Saudi Pro League','Chinese Super League','Ghana Premier League','🏀 NBA','🏈 NFL'];
+ h+='<div class="tiles">'+tileLgs.map(l=>'<div class="tile" onclick="toast(\''+l+': use All matches below\')"><b>'+l+'</b><br><small>'+matches.filter(m=>m.lg===l&&m.state!=='post').length+' matches</small></div>').join('')+'</div>';
+ h+='<h2>All matches</h2><div class="chips">'+[['All',0],['1h',1],['3h',3],['6h',6],['24h',24]].map(x=>'<button class="'+(tf===x[1]?'on':'')+'" onclick="tf='+x[1]+';render()">'+x[0]+'</button>').join('')+'</div>';
+ h+='<div class="chips">'+['1X2','Over/Under','Double Chance','GG/NG','Handicap'].map(k=>'<button class="'+(mkt===k?'on':'')+'" onclick="mkt=\''+k+'\';render()">'+k+'</button>').join('')+'</div>';
+
  h+='<div class="card"><h3 style="margin:0">🔴 Live now ('+live.length+')</h3>'+(live.length?live.map(row).join(''):'<p>No matches in play right now.</p>')+'</div>';
  if(results.length)h+='<details class="fold"><summary><span>Results today ('+results.length+')</span><span class="hint">Tap to expand ▾</span></summary>'+results.map(row).join('')+'</details>';
  h+='<h2>Future matches ('+allFuture+')</h2>';
@@ -149,6 +168,52 @@ function closeBox(){$('#modal').style.display='none'}
 fbAuth.onAuthStateChanged(async u=>{me=u;
  if(u){const d=await fbDb.collection('users').doc(u.uid).get();myBal=d.exists?(d.data().bal||0):0}
  render()});
+
+function go(v){if(v==='slip'){if(slip.length)showSlip();else toast('Betslip empty, tap odds first');return}view=v;if(v==='bets')loadMyBets();render();scrollTo(0,0)}
+async function loadMyBets(){if(!me){myBets=[];return}try{const q=await fbDb.collection('bets').where('uid','==',me.uid).get();myBets=q.docs.map(d=>d.data())}catch(x){}}
+function betsView(){
+ if(!me){$('#app').innerHTML='<div class="card"><h2>My Bets</h2><p>Log in to see your bets.</p><button class="btn" onclick="authBox(0)">Log in</button></div>';return}
+ const open=myBets.filter(b=>b.status==='open'),hist=myBets.filter(b=>b.status!=='open');
+ const list=betsTab==='open'?open:hist;
+ let h='<h2>My Bets</h2><div class="chips"><button class="'+(betsTab==='open'?'on':'')+'" onclick="betsTab=\'open\';render()">Open Bets ('+open.length+')</button><button class="'+(betsTab==='hist'?'on':'')+'" onclick="betsTab=\'hist\';render()">Bet History</button></div>';
+ if(!list.length)h+='<div class="card">No bets here yet.</div>';
+ h+=list.map(b=>'<div class="card"><div style="display:flex;justify-content:space-between"><b>'+(b.legs.length>1?'Multiple':'Single')+'</b><span>'+esc(b.status)+'</span></div><small>'+esc(b.at||'')+' · '+esc(b.id)+'</small>'
+  +b.legs.map(l=>'<p>◷ <b>'+esc(l.pick)+' @ '+l.odds.toFixed(2)+'</b><br>'+esc(l.name)+'</p>').join('')
+  +'<p>Stake <b style="float:right">'+b.stake.toFixed(2)+'</b><br>Pot. Win <b style="float:right">'+b.ret.toFixed(2)+'</b></p>'
+  +(b.status==='open'?'<button class="cash" onclick="cashOut(\''+b.id+'\')">Cash out GHS '+(b.stake*0.95).toFixed(2)+'</button>':'')
+  +'<p><button class="btn o" onclick="ticket(\''+b.id+'\')">Details ›</button></p></div>').join('');
+ $('#app').innerHTML=h;
+}
+async function cashOut(id){const b=myBets.find(x=>x.id===id);if(!b)return;const amt=+(b.stake*0.95).toFixed(2);
+ b.status='cashed';myBal=+(myBal+amt).toFixed(2);
+ await fbDb.collection('bets').doc(id).set({status:'cashed'},{merge:true});
+ await fbDb.collection('users').doc(me.uid).set({bal:myBal},{merge:true});toast('Cashed out GHS '+amt);render()}
+function ticket(id){const b=myBets.find(x=>x.id===id);if(!b)return;
+ const code=(b.id.replace('SB-','')+'SUPERBET').slice(0,14).toUpperCase();
+ $('#mbox').innerHTML='<h3>'+(b.legs.length>1?'Multiple':'Single')+' · '+esc(b.status)+'</h3><p>Ticket ID '+esc(b.id)+'<br>Total return <b style="color:#00a651;font-size:22px">GHS '+b.ret.toFixed(2)+'</b><br>Total stake '+b.stake.toFixed(2)+' · Total odds '+b.total+'</p>'
+ +'<button class="btn" onclick="toast(\'Share coming soon\')">Share win</button> <button class="btn o" onclick="toast(\'Verify code: '+code+'\')">Verify</button>'
+ +'<p>Verify Code: <b>'+code+'</b></p>'
+ +b.legs.map(l=>'<div class="card"><b>'+esc(l.name)+'</b><br>Pick '+esc(l.pick)+' @ '+l.odds.toFixed(2)+'</div>').join('')
+ +'<button class="btn" style="width:100%" onclick="trophy('+b.ret+')">🏆 Show trophy</button>'
+ +'<button class="btn o" style="width:100%;margin-top:8px" onclick="closeBox()">Close</button>';
+ $('#modal').style.display='flex'}
+function trophy(amt){$('#mbox').innerHTML='<div style="text-align:center"><h1 style="color:#c99300;margin:0">YOU WON!</h1><p>AMOUNT WON</p><h2>GHS '+amt.toFixed(2)+'</h2><div style="font-size:110px">🏆</div><p><b>Superbet</b> SPORTSBOOK</p><button class="btn" style="width:100%" onclick="closeBox()">View ticket details</button></div>';$('#modal').style.display='flex'}
+function accountView(){
+ if(!me){$('#app').innerHTML='<div class="card"><h2>Account</h2><button class="btn" onclick="authBox(0)">Log in</button> <button class="btn o" onclick="authBox(1)">Register</button></div>';return}
+ const won=myBets.filter(b=>b.status==='won').length,open=myBets.filter(b=>b.status==='open').length;
+ $('#app').innerHTML='<div class="card"><h2>'+esc(me.email.split('@')[0])+'</h2><p>'+esc(me.email)+' · Ghana</p><p>BALANCE<br><b style="font-size:26px">GHS '+myBal.toFixed(2)+'</b></p><button class="btn" onclick="toast(\'Paystack deposit coming soon\')">Deposit</button> <button class="btn o" onclick="fbAuth.signOut()">Log out</button></div>'
+ +'<div class="topgrid"><div class="topcard">Open bets<br><b style="font-size:24px">'+open+'</b></div><div class="topcard">Bets won<br><b style="font-size:24px">'+won+'</b></div><div class="topcard">All bets<br><b style="font-size:24px">'+myBets.length+'</b></div></div>'
+ +'<div class="card"><h3>Personal details</h3><p>Email <span style="float:right">'+esc(me.email)+'</span></p><p>Country <span style="float:right">Ghana</span></p></div>'
+ +'<div class="card"><h3>Need help?</h3><button class="btn" onclick="toast(\'Support coming soon\')">Chat support</button></div>';
+ loadMyBets();
+}
+function matchDetail(id){const m=matches.find(x=>x.id===id);if(!m)return;oddsFor(m);
+ const cs=['1-0','2-0','2-1','3-0','3-1','3-2','0-0','1-1','2-2','0-1','0-2','1-2'];
+ const sec=(t,picks)=>'<details class="fold" open><summary><span>'+t+'</span></summary><div class="odds" style="flex-wrap:wrap;padding-bottom:12px">'+picks.map(p=>'<button onclick="toggle(\''+m.id+'\',\''+p+'\');matchDetail(\''+m.id+'\')">'+p+'<br>'+(m.odds[p]?m.odds[p].toFixed(2):(6+Math.random()*8).toFixed(2))+'</button>').join('')+'</div></details>';
+ $('#mbox').innerHTML='<div style="background:#0b1f16;color:#fff;border-radius:12px;padding:18px;text-align:center"><small>'+esc(m.lg).toUpperCase()+'</small><h3>'+esc(m.h)+' vs '+esc(m.a)+'</h3><b style="font-size:28px">'+(m.state==='pre'?new Date(m.ko).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false}):m.hs+' : '+m.as)+'</b></div>'
+ +sec('Match Result',['1','X','2'])+sec('Double Chance',['1X','12','X2'])+sec('Over/Under 2.5',['O','U'])+sec('Both Teams To Score',['GG','NG'])+sec('Handicap',['H1','H2'])+sec('Correct Score',cs)
+ +'<button class="btn o" style="width:100%" onclick="closeBox()">Close</button>';
+ $('#modal').style.display='flex';$('#mbox').style.maxHeight='88vh';$('#mbox').style.overflow='auto'}
 async function adminView(){
  $('#app').innerHTML='<div class="card"><h2>Admin</h2><p>Loading shared data…</p></div>';
  try{
