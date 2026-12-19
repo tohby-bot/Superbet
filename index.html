@@ -120,11 +120,6 @@ html:root,html:root[data-theme=dark]{--bg:#eef3ef;--card:#ffffff;--tx:#14201a;--
 .mhead{color:#14201a!important;background:#eef4ef!important}
 input,select{color:#14201a!important;background:#fff!important}
 table,td,th{color:#14201a!important}th{color:#66766c!important}
-
-.fold summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;padding:6px 2px}
-.fold summary::-webkit-details-marker{display:none}
-.foldhint{color:#00a651;font-weight:700;font-size:13px}
-.fold[open] .foldhint{font-size:0}.fold[open] .foldhint:after{content:'Tap to fold ▴';font-size:13px}
 </style></head><body>
 <header id="hd"></header><div id="hero"></div><main id="app"></main><div id="toast"></div><div class="bnav" id="bn"></div>
 <dialog id="dlg"></dialog>
@@ -276,7 +271,7 @@ function scoreSheet(){
  const row=(m,cls,label)=>`<div class="srow"><span class="min ${cls}">${label}</span><span class="tm2">${crest(m.h,18)} ${e(m.h)}<br>${crest(m.a,18)} ${e(m.a)}<br><small class="mu">${m.lg}</small></span><span class="sc">${m.res.h}<br>${m.res.a}</span></div>`;
  let h=`<h2 class="sec livebar"><span class="dot"></span>Live now (${live.length})<small>${window.feedAt?'● Feed updated '+window.feedAt+' · '+window.feedCount+' matches':'Loading real feed…'}</small></h2>`;
  h+=live.length?`<div class="sheet">${live.map(m=>row(m,'',e(m.clock||'LIVE'))).join('')}</div>`:'<div class="card">No matches in play right now. Live scores will appear here automatically.</div>';
- if(ft.length)h+=`<details class="fold"><summary><h2 class="sec" style="display:inline">Results today (${ft.length})</h2><span class="foldhint">Tap to expand ▾</span></summary><div class="sheet">${ft.map(m=>row(m,'ft','FT')).join('')}</div></details>`;
+ if(ft.length)h+=`<h2 class="sec">Results today</h2><div class="sheet">${ft.map(m=>row(m,'ft','FT')).join('')}</div>`;
  return h;
 }
 function liveV(){return scoreSheet()}
@@ -389,11 +384,13 @@ function buildHero(){const h=$('#hero');h.innerHTML=`<div class="hs">${SL.map((s
 /* ===== REAL LIVE FEED (ESPN scoreboard) ===== */
 const FEED={'Premier League':'eng.1','La Liga':'esp.1','Serie A':'ita.1','Bundesliga':'ger.1','Ligue 1':'fra.1','Ghana Premier League':'gha.1'};
 const amDec=v=>{v=+v;if(!v)return null;return +(v>0?1+v/100:1+100/Math.abs(v)).toFixed(2)};
-async function loadFeed(){
+async function loadFeed(far){
  const fmt=d=>d.toISOString().slice(0,10).replace(/-/g,'');
- const from=new Date(Date.now()-864e5),to=new Date(Date.now()+7*864e5);
- const range=fmt(from)+'-'+fmt(to);let all=[];
- await Promise.all(Object.keys(FEED).map(async lg=>{
+ const ranges=[];const chunks=far?7:1;
+ for(let i=0;i<chunks;i++){const a=new Date(Date.now()+(i*14-1)*864e5),b=new Date(Date.now()+((i+1)*14-1)*864e5);ranges.push(fmt(a)+'-'+fmt(b))}
+ let all=[];
+ const jobs=[];Object.keys(FEED).forEach(lg=>ranges.forEach(range=>jobs.push([lg,range])));
+ await Promise.all(jobs.map(async ([lg,range])=>{
   try{
    let r=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+FEED[lg]+'/scoreboard?dates='+range+'&limit=100');
    if(!r.ok)r=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+FEED[lg]+'/scoreboard');
@@ -417,11 +414,11 @@ async function loadFeed(){
  if(all.length){
   window.realMode=true;window.feedAt=new Date().toLocaleTimeString();window.feedCount=all.length;
   const used=new Set(db.bets.flatMap(b=>b.legs.map(l=>l.mid)));
-  const keep=db.matches.filter(m=>used.has(m.id)&&!all.some(x=>x.id===m.id));
-  db.matches=[...keep,...all].sort((a,b)=>a.ko-b.ko);
+  const byId={};db.matches.filter(m=>m.real||used.has(m.id)).forEach(m=>byId[m.id]=m);all.forEach(m=>byId[m.id]=m);
+  db.matches=Object.values(byId).sort((a,b)=>a.ko-b.ko);window.feedCount=db.matches.filter(m=>m.real).length;
   save();render();
  }
 }
-loadFeed();setInterval(loadFeed,30000);
+loadFeed(true);setInterval(()=>loadFeed(false),30000);setInterval(()=>loadFeed(true),1800000);
 buildHero();fbAuth.onAuthStateChanged(async fu=>{if(!fu)return;try{const doc=await fbDb.collection('users').doc(fu.uid).get();const data=doc.exists?doc.data():{};let u=db.users.find(x=>x.id===fu.uid);if(!u){u={id:fu.uid,name:data.name||fu.email,email:fu.email,phone:data.phone||'',bal:+data.bal||0,at:now(),ref:data.ref||''};db.users.push(u)}else{u.bal=+data.bal||0;u.name=data.name||u.name}db.uid=fu.uid;try{localStorage.superbet=JSON.stringify(db)}catch(x){}render()}catch(x){}});addEventListener('hashchange',render);addEventListener('storage',ev=>{if(ev.key!=='superbet'||!ev.newValue)return;try{const uid=db.uid,aid=db.aid;db=JSON.parse(ev.newValue);db.uid=uid;db.aid=aid;db.agents=db.agents||[];if(!noRender())softRender()}catch(x){}});render();tick();setInterval(tick,1000);
 </script></body></html>
