@@ -248,6 +248,7 @@ function fixtures(){
  if(allUp.length>up.length)h+=`<button class="btn w" onclick="window.fixDays=(window.fixDays||31)+31;render()">Show next month (${allUp.length-up.length} more matches)</button>`;
  return h;
 }
+function ensureOdds(m){m.odds=m.odds||{};const d={'1':2.1,X:3.2,'2':3.1,O:1.85,U:1.85,'1X':1.35,'12':1.28,X2:1.65,GG:1.8,NG:1.9,H1:1.9,H2:1.9};for(const k in d){if(!m.odds[k]||isNaN(m.odds[k]))m.odds[k]=d[k]}return m}
 function matchesV(){const n=Date.now();
  const upcoming=db.matches.filter(m=>!m.done&&n<m.ko&&m.odds&&m.odds['1']).sort((a,b)=>a.ko-b.ko);
  const top=upcoming.slice(0,4);
