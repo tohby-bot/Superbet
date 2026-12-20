@@ -149,7 +149,7 @@ header{background:#fff!important;border-bottom:1px solid #e5eae6}
 .fold summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;padding:6px 2px}
 .fold summary::-webkit-details-marker{display:none}.foldhint{color:#00a651;font-weight:700;font-size:13px}
 .fold[open] .foldhint{font-size:0}.fold[open] .foldhint:after{content:'Tap to fold ▴';font-size:13px}
-</style></head><body>
+.winpop{position:fixed;inset:0;background:#fffc;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center}.winpop .box{max-width:420px;width:100%}.winpop h1{font-size:52px;margin:6px 0;color:#c9920a;letter-spacing:1px}.winpop .amt{font-size:40px;font-weight:900}.winpop .trophy{font-size:110px;line-height:1.1;filter:drop-shadow(0 12px 18px #c9920a55)}.genuine{background:#e7f7ec;border:1px solid #bfe6cc;border-radius:12px;padding:14px;margin-bottom:12px}</style></head><body>
 <header id="hd"></header><div id="hero"></div><main id="app"></main><div id="toast"></div><div class="bnav" id="bn"></div>
 <dialog id="dlg"></dialog>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -179,7 +179,7 @@ function tick(){const n=Date.now();let ch=false,urg=false;
  db.matches.forEach(m=>{if(m.real)return;if(!m.done&&n>=m.end){m.done=true;ch=true}if(!m.done&&n>=m.ko&&!m.lv){m.lv=1;ch=true}});
  db.bets.filter(b=>b.status==='open'&&b.legs.every(l=>{const m=db.matches.find(m=>m.id===l.mid);return m&&m.done})).forEach(b=>{
   const ok=b.legs.every(l=>won(l,db.matches.find(m=>m.id===l.mid).res));b.status=ok?'won':'lost';const u=db.users.find(u=>u.id===b.uid);
-  if(ok&&u)u.bal=+(u.bal+b.ret).toFixed(2);if(u&&u.id===db.uid)toast(ok?'🎉 Bet '+b.id+' WON! +'+money(b.ret):'Bet '+b.id+' lost');ch=true;urg=true});
+  if(ok&&u)u.bal=+(u.bal+b.ret).toFixed(2);if(u&&u.id===db.uid){if(ok)showWin(b.id);else toast('Bet '+b.id+' lost')}ch=true;urg=true});
  if(!window.realMode)for(const lg in LEAGUES){if(!LEAGUES[lg].length)continue;const c=db.matches.filter(m=>!m.done&&m.lg===lg&&m.ko>n).length;for(let i=c;i<8;i++){addOne(lg,R(40,150)*1000);ch=true}}
  const used=new Set(db.bets.flatMap(b=>b.legs.map(l=>l.mid))),old=db.matches.filter(m=>m.done&&!used.has(m.id));
  if(old.length>60){const rm=new Set(old.slice(0,old.length-40).map(m=>m.id));db.matches=db.matches.filter(m=>!rm.has(m.id))}
@@ -201,7 +201,7 @@ const totalOdds=()=>+slip.reduce((a,s)=>a*s.odds,1).toFixed(2);
 function placeBet(){const u=user();if(!u)return openAuth('login');const st=+$('#stake').value;
  if(!slip.length)return toast('Add a selection first');if(!(st>=1))return toast('Minimum stake is GHS 1');if(slip.some(s=>{const m=db.matches.find(m=>m.id===s.mid);return !m||Date.now()>=m.ko}))return toast('A match has kicked off – remove it from your slip');if(st>u.bal)return toast('Insufficient balance – please deposit');
  u.bal=+(u.bal-st).toFixed(2);const od=totalOdds();
- const _bet={id:'SB-'+Math.random().toString(36).slice(2,8).toUpperCase(),uid:u.id,legs:slip.map(s=>({...s})),stake:st,odds:od,ret:+(st*od).toFixed(2),status:'open',at:now()};db.bets.unshift(_bet);cloudSet('bets',_bet.id,_bet);
+ const _bet={id:'SB-'+Math.random().toString(36).slice(2,8).toUpperCase(),uid:u.id,legs:slip.map(s=>({...s})),stake:st,odds:od,ret:+(st*od).toFixed(2),status:'open',at:now(),vcode:'SB'+Math.random().toString(36).slice(2,16).toUpperCase()};db.bets.unshift(_bet);cloudSet('bets',_bet.id,_bet);
  slip=[];save();toast('Bet placed ✓');tab='bets';render()}
 function won(leg,r){const g=r.h+r.a;return leg.pick==='1'?r.h>r.a:leg.pick==='2'?r.a>r.h:leg.pick==='X'?r.h===r.a:leg.pick==='O'?g>2.5:g<2.5}
 function settle(){db.matches.forEach(m=>{if(!m.done){m.ko=Math.min(m.ko,Date.now()-DUR);m.end=Date.now()-1}});tick();toast('All open matches finished');render()}
@@ -248,7 +248,6 @@ function fixtures(){
  if(allUp.length>up.length)h+=`<button class="btn w" onclick="window.fixDays=(window.fixDays||31)+31;render()">Show next month (${allUp.length-up.length} more matches)</button>`;
  return h;
 }
-function ensureOdds(m){m.odds=m.odds||{};const d={'1':2.1,X:3.2,'2':3.1,O:1.85,U:1.85,'1X':1.35,'12':1.28,X2:1.65,GG:1.8,NG:1.9,H1:1.9,H2:1.9};for(const k in d){if(!m.odds[k]||isNaN(m.odds[k]))m.odds[k]=d[k]}return m}
 function matchesV(){const n=Date.now();
  const upcoming=db.matches.filter(m=>!m.done&&n<m.ko&&m.odds&&m.odds['1']).sort((a,b)=>a.ko-b.ko);
  const top=upcoming.slice(0,4);
@@ -267,7 +266,7 @@ function upd(){$('#pr').textContent=money((+$('#stake').value||0)*totalOdds())}
 function betsV(){const u=user();if(!u)return '<div class="card">Log in to see your bets.</div>';const bs=db.bets.filter(x=>x.uid===u.id);
  return bs.length?bs.map(x=>`<div class="card"><div class="row"><b>${x.legs.length>1?'Multiple':'Single'}</b><span class="tag ${x.status}">${x.status.toUpperCase()}</span></div><small class="mu">${x.at} · ${x.id}</small>
  ${x.legs.map(l=>{const m=db.matches.find(m=>m.id===l.mid);return `<div class="row"><span>${LBL[l.pick]} @ ${l.odds.toFixed(2)}<br><small class="mu">${e(l.name)}</small></span><b class="cd" data-id="${l.mid}">${m?cdText(m):''}</b></div>`}).join('')}
- <div class="row"><span class="mu">Stake</span><b>${money(x.stake)}</b></div><div class="row"><span class="mu">Return</span><b>${x.status==='lost'?'0.00':money(x.ret)}</b></div></div>`).join(''):'<div class="card">No bets yet.</div>'}
+ <div class="row"><span class="mu">Stake</span><b>${money(x.stake)}</b></div><div class="row"><span class="mu">Pot. Win</span><b>${x.status==='lost'?'0.00':money(x.ret)}</b></div>${x.status==='open'?`<button class="btn w" onclick="cashOut('${x.id}')">Cash out ${money(cashVal(x))}</button>`:''}${x.status==='won'?`<button class="btn w" onclick="showWin('${x.id}')">🏆 View win</button>`:''}<div class="row"><span class="mu">Verify Code: <b style="color:var(--g)">${vcodeOf(x)}</b></span><a href="#" onclick="window.ticketId='${x.id}';tab='ticket';render();scrollTo(0,0);return false">Details ›</a></div></div>`).join(''):'<div class="card">No bets yet.</div>'}
 function depV(){const u=user();if(!u)return '<div class="card">Log in to deposit.</div>';return `<div class="card"><h3 style="margin-top:0">Deposit</h3><p class="mu">Demo only: no real money moves. Credits are added instantly.</p><label>Amount (GHS)</label><input id="amt" type="number" value="50"><label>Method</label><select id="mth"><option>MTN MoMo</option><option>Telecel Cash</option><option>AirtelTigo Money</option><option>Card</option></select><button class="btn w" onclick="deposit()">Deposit</button></div>
  <div class="card"><b>Deposit history</b>${db.deposits.filter(d=>d.uid===u.id).map(d=>`<div class="row"><span>${d.method}<br><small class="mu">${d.at}</small></span><b>${money(d.amt)}</b></div>`).join('')||'<p class="mu">None yet.</p>'}</div>`}
 
@@ -345,7 +344,7 @@ function render0(){const adm=location.hash==='#admin',agt=location.hash==='#agen
  `<nav>${[['matches','Matches'],['bets','My Bets'],['results','Results']].map(([k,l])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';render()">${l}</button>`).join('')}</nav>`+
  (u?`<span style="flex:1"></span><span class="bal">${money(u.bal)} <button class="btn" style="padding:2px 9px" onclick="tab='deposit';render();scrollTo(0,0)">+</button></span><button class="btn o lo" onclick="fbAuth.signOut();db.uid=null;save();render()">Log out</button>`:`<button class="btn o" onclick="openAuth('login')">Log in</button><button class="btn" onclick="openAuth('register')">Register</button>`));
  $('#bn').innerHTML=pn?'':bnav();
- $('#app').innerHTML=adm?adminV():agt?agentV():`<section class="${an?'an':''}">${tab==='matches'?matchesV():tab==='live'?liveV():tab==='slip'?slipV():tab==='account'?accountV():tab==='results'?resultsV():banner(tab)+(tab==='bets'?betsV():depV())}</section><aside>${tab==='slip'?'':slipV()}<div class="warn">Superbet is a demo prototype using virtual credits. 18+ · Gamble responsibly. <a href="#agent">Agents</a></div></aside>`}
+ $('#app').innerHTML=adm?adminV():agt?agentV():`<section class="${an?'an':''}">${tab==='ticket'?ticketV():tab==='matches'?matchesV():tab==='live'?liveV():tab==='slip'?slipV():tab==='account'?accountV():tab==='results'?resultsV():banner(tab)+(tab==='bets'?betsV():depV())}</section><aside>${tab==='slip'?'':slipV()}<div class="warn">Superbet is a demo prototype using virtual credits. 18+ · Gamble responsibly. <a href="#agent">Agents</a></div></aside>`}
 function render(){const sv=$('#stake'),keep=sv&&sv.value,foc=sv&&document.activeElement===sv;render0();const s2=$('#stake');if(s2&&keep){s2.value=keep;if($('#pr'))upd();if(foc)s2.focus()}}
 /* Optional: drop in your own licensed logo files, e.g. LOGOS['Arsenal']='logos/arsenal.png'; LGLOGOS['Premier League']='logos/pl.png' */
 const LOGOS={},LGLOGOS={},CC={"Arsenal": ["#ef0107", "#ffffff"], "Man City": ["#6cabdd", "#1c2c5b"], "Liverpool": ["#c8102e", "#f6eb61"], "Chelsea": ["#034694", "#ffffff"], "Tottenham": ["#ffffff", "#132257"], "Man United": ["#da291c", "#fbe122"], "Newcastle": ["#241f20", "#ffffff"], "Aston Villa": ["#670e36", "#95bfe5"], "Real Madrid": ["#ffffff", "#febe10"], "Barcelona": ["#a50044", "#004d98"], "Atletico Madrid": ["#cb3524", "#272e61"], "Sevilla": ["#ffffff", "#d4021d"], "Real Sociedad": ["#0067b1", "#ffffff"], "Villarreal": ["#fbe10f", "#005187"], "Athletic Club": ["#ee2523", "#ffffff"], "Valencia": ["#ffffff", "#f18a00"], "Inter": ["#0068a8", "#111111"], "AC Milan": ["#fb090b", "#111111"], "Juventus": ["#111111", "#ffffff"], "Napoli": ["#12a0d7", "#ffffff"], "Roma": ["#8e1f2f", "#f0bc42"], "Lazio": ["#87d8f7", "#ffffff"], "Atalanta": ["#1e71b8", "#111111"], "Fiorentina": ["#482e92", "#ffffff"], "Bayern Munich": ["#dc052d", "#ffffff"], "Dortmund": ["#fde100", "#111111"], "Leverkusen": ["#e32221", "#111111"], "RB Leipzig": ["#ffffff", "#dd0741"], "Stuttgart": ["#ffffff", "#e32219"], "Frankfurt": ["#e1000f", "#111111"], "Freiburg": ["#111111", "#e2001a"], "Wolfsburg": ["#65b32e", "#ffffff"], "PSG": ["#004170", "#da291c"], "Marseille": ["#2faee0", "#ffffff"], "Monaco": ["#e51d2a", "#ffffff"], "Lyon": ["#ffffff", "#1c3f94"], "Lille": ["#e01e13", "#1b2a5a"], "Nice": ["#111111", "#e2001a"], "Lens": ["#fdd000", "#e2001a"], "Rennes": ["#e13327", "#111111"], "Asante Kotoko": ["#c8102e", "#ffffff"], "Hearts of Oak": ["#f5b301", "#1b4d9c"], "Medeama": ["#fbe122", "#111111"], "Aduana Stars": ["#fcd116", "#006b3f"], "Bibiani Gold Stars": ["#fcd116", "#111111"], "Dreams FC": ["#1a3d8f", "#ffffff"], "Berekum Chelsea": ["#1a3d8f", "#fcd116"], "Samartex": ["#006b3f", "#fcd116"]};
@@ -430,6 +429,7 @@ function buildHero(){const h=$('#hero');h.innerHTML=`<div class="hs">${SL.map((s
 /* ===== REAL LIVE FEED (ESPN scoreboard) ===== */
 const FEED={'Premier League':'soccer/eng.1','La Liga':'soccer/esp.1','Serie A':'soccer/ita.1','Bundesliga':'soccer/ger.1','Ligue 1':'soccer/fra.1','Ghana Premier League':'soccer/gha.1','🏀 NBA':'basketball/nba','🏀 WNBA':'basketball/wnba','🏀 NCAA Basketball':'basketball/mens-college-basketball','🏀 NCAA Women':'basketball/womens-college-basketball','🏈 NFL':'football/nfl','🏈 College Football':'football/college-football','⚾ MLB Baseball':'baseball/mlb','🏒 NHL Hockey':'hockey/nhl','🎾 ATP Tennis':'tennis/atp','🎾 WTA Tennis':'tennis/wta','⛳ PGA Golf':'golf/pga','🥊 UFC':'mma/ufc','🏎 Formula 1':'racing/f1'};
 const amDec=v=>{v=+v;if(!v)return null;return +(v>0?1+v/100:1+100/Math.abs(v)).toFixed(2)};
+async function fetchFeed(u){try{let r=await fetch(u);if(r.ok)return r}catch(x){} for(const px of ['https://corsproxy.io/?url=','https://api.allorigins.win/raw?url=']){try{let r=await fetch(px+encodeURIComponent(u));if(r.ok)return r}catch(x){}} return null}
 async function loadFeed(far){
  const fmt=d=>d.toISOString().slice(0,10).replace(/-/g,'');
  const ranges=[],chunks=far?6:1,step=far?31:7;
@@ -437,8 +437,9 @@ async function loadFeed(far){
  let all=[];const jobs=[];Object.keys(FEED).forEach(lg=>ranges.forEach(range=>jobs.push([lg,range])));
  await Promise.all(jobs.map(async ([lg,range])=>{
   try{
-   let r=await fetch('https://site.api.espn.com/apis/site/v2/sports/'+FEED[lg]+'/scoreboard?dates='+range+'&limit=200');
-   if(!r.ok)r=await fetch('https://site.api.espn.com/apis/site/v2/sports/'+FEED[lg]+'/scoreboard');
+   let r=await fetchFeed('https://site.api.espn.com/apis/site/v2/sports/'+FEED[lg]+'/scoreboard?dates='+range+'&limit=200');
+   if(!r)r=await fetchFeed('https://site.api.espn.com/apis/site/v2/sports/'+FEED[lg]+'/scoreboard');
+   if(!r)throw 0;
    const j=await r.json();
    (j.events||[]).forEach(ev=>{
     const c=(ev.competitions||[])[0];if(!c)return;
@@ -469,4 +470,15 @@ async function loadCloud(){try{for(const c of ['users','bets','deposits','worker
 loadCloud();setInterval(loadCloud,60000);
 loadFeed(true);setInterval(()=>loadFeed(false),30000);setInterval(()=>loadFeed(true),1800000);
 buildHero();fbAuth.onAuthStateChanged(async fu=>{if(!fu)return;try{const doc=await fbDb.collection('users').doc(fu.uid).get();const data=doc.exists?doc.data():{};let u=db.users.find(x=>x.id===fu.uid);if(!u){u={id:fu.uid,name:data.name||fu.email,email:fu.email,phone:data.phone||'',bal:+data.bal||0,at:now(),ref:data.ref||''};db.users.push(u)}else{u.bal=+data.bal||0;u.name=data.name||u.name}db.uid=fu.uid;try{localStorage.superbet=JSON.stringify(db)}catch(x){}render()}catch(x){}});addEventListener('hashchange',render);addEventListener('storage',ev=>{if(ev.key!=='superbet'||!ev.newValue)return;try{const uid=db.uid,aid=db.aid;db=JSON.parse(ev.newValue);db.uid=uid;db.aid=aid;db.agents=db.agents||[];if(!noRender())softRender()}catch(x){}});render();tick();setInterval(tick,1000);
+
+function vcodeOf(x){if(!x.vcode){x.vcode='SB'+Math.random().toString(36).slice(2,16).toUpperCase();save()}return x.vcode}
+function cashVal(x){let v=x.stake;for(const l of x.legs){const m=db.matches.find(m=>m.id===l.mid);if(m&&m.done){if(!won(l,m.res))return 0;v*=l.odds}}return Math.min(x.ret,+(v*0.95).toFixed(2))}
+function cashOut(id){const x=db.bets.find(b=>b.id===id),u=user();if(!x||!u||x.status!=='open')return;const v=cashVal(x);if(!confirm('Cash out '+money(v)+' now?'))return;x.status='cashed';x.ret=v;u.bal=+(u.bal+v).toFixed(2);save();cloudSet('bets',x.id,x);toast('Cashed out '+money(v));render()}
+function showWin(id){const x=db.bets.find(b=>b.id===id);if(!x)return;const pct=20+Math.floor(Math.random()*70);const d=document.createElement('div');d.className='winpop';d.id='winpop';
+ d.innerHTML=`<div class="box"><p>Your win beats <b style="color:var(--g)">${pct}%</b> of wins on Superbet this month.</p><h1>YOU WON!</h1><small style="letter-spacing:3px;color:var(--g);font-weight:700">AMOUNT WON</small><div class="amt">GHS ${(+x.ret).toLocaleString(undefined,{minimumFractionDigits:2})}</div><div class="trophy">🏆</div><p>Verify Code: <b style="color:var(--g)">${vcodeOf(x)}</b></p><p><b>Superbet</b><br><small style="color:var(--g);font-weight:700">SPORTSBOOK</small></p><button class="btn w" onclick="document.getElementById('winpop').remove();window.ticketId='${x.id}';tab='ticket';render();scrollTo(0,0)">🎟 View ticket details</button><div style="display:flex;gap:10px;margin-top:10px"><button class="btn o" style="flex:1" onclick="document.getElementById('winpop').remove()">Close</button><button class="btn o" style="flex:1" onclick="shareWin('${x.id}')">Share win</button></div></div>`;document.body.appendChild(d)}
+function shareWin(id){const x=db.bets.find(b=>b.id===id);const txt='🏆 I WON '+money(x.ret)+' on Superbet! Ticket '+x.id+' Verify Code: '+vcodeOf(x);if(navigator.share)navigator.share({title:'Superbet win',text:txt}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>toast('Win copied — paste it anywhere'))}
+function ticketV(){const x=db.bets.find(b=>b.id===window.ticketId);if(!x)return '<div class="card">Ticket not found. <a href="#" onclick="tab=\'bets\';render();return false">Back to My Bets</a></div>';
+ return `<div class="genuine"><b>🛡 Genuine Superbet ticket</b><br><small class="mu">Details below come straight from our records.</small></div><div class="card"><div class="row"><small class="mu">Ticket ID: ${x.id}</small><small class="mu">${x.at}</small></div><div class="row"><h2 style="margin:6px 0">${x.legs.length>1?'Multiple':'Single'}</h2><b style="color:var(--g)">${x.status==='won'?'🏆 Won':x.status.toUpperCase()}</b></div><div class="row"><span class="mu">Total Superbet Return</span><b style="color:var(--g);font-size:22px">${money(x.status==='lost'?0:x.ret)}</b></div><div class="row"><span class="mu">Total Stake</span><b>${money(x.stake)}</b></div><div class="row"><span class="mu">Total Odds</span><b>${x.odds}</b></div><p style="text-align:center;background:#f4f4f4;padding:10px">Verify Code: <b style="color:var(--g)">${vcodeOf(x)}</b></p>
+ ${x.legs.map(l=>{const m=db.matches.find(m=>m.id===l.mid);const done=m&&m.done;const ok=done&&won(l,m.res);return `<div style="border-top:1px solid var(--bd);padding:12px 0"><b>${e(l.name)}</b>${done?`<br><small class="mu">FT Score</small> <b>${m.res.h}:${m.res.a}</b>`:''}<div style="background:#f4f4f4;border-radius:10px;padding:12px;margin-top:8px"><div class="row"><span class="mu">Pick</span><b>${LBL[l.pick]||l.pick} @ ${l.odds.toFixed(2)} ${done?(ok?'✅':'❌'):''}</b></div><div class="row"><span class="mu">Market</span><span>${l.market||'1X2'}</span></div>${done?`<div class="row"><span class="mu">Outcome</span><span>${m.res.h}-${m.res.a}</span></div>`:''}</div></div>`}).join('')}
+ ${x.status==='open'?`<button class="btn w" onclick="cashOut('${x.id}')">Cash out ${money(cashVal(x))}</button>`:''}<button class="btn o w" style="margin-top:10px" onclick="tab='bets';render()">Back to My Bets</button></div>`}
 </script></body></html>
