@@ -190,7 +190,7 @@ function resultsV(){const L=db.matches.filter(m=>m.done&&m.lg).sort((x,y)=>y.end
 db.matches.filter(m=>!m.done&&!m.ev).forEach(m=>plan(m,R(8,60)*1000));
 for(const lg in LEAGUES){if(!LEAGUES[lg].length)continue;const c=db.matches.filter(m=>!m.done&&m.lg===lg&&m.ko>Date.now()).length;for(let i=c;i<8;i++)addOne(lg,R(8,200)*1000)}save();
 let tab='matches',slip=[],adminTab='overview',flt='All',mkt='1X2',tf=0;
-const user=()=>db.users.find(u=>u.id===db.uid),isAdmin=()=>sessionStorage.sbadm==='1';
+const user=()=>db.users.find(u=>u.id===db.uid),isAdmin=()=>localStorage.sbadm==='1'||sessionStorage.sbadm==='1';
 const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2500)};
 const LBL={'1':'Home','X':'Draw','2':'Away',O:'Over 2.5',U:'Under 2.5'};
 
@@ -275,7 +275,7 @@ function depV(){const u=user();if(!u)return '<div class="card">Log in to deposit
 const uname=id=>{const u=db.users.find(u=>u.id===id);return u?e(u.email):'—'};
 
 function addWorker(){const n=$('#wn').value.trim();if(!n)return toast('Enter worker name');db.workers=db.workers||[];db.workers.push({id:Date.now(),name:n,phone:$('#wp').value.trim(),role:$('#wr').value.trim(),share:+$('#wc').value||0,at:now()});save();toast('Worker added');render()}
-function adminV(){if(!isAdmin())return `<div class="card full" style="max-width:360px;margin:30px auto"><h3 style="margin-top:0">Superbet Admin</h3><label>Username</label><input id="au"><label>Password</label><input id="ap" type="password"><button class="btn w" onclick="if($('#au').value==='admin'&&$('#ap').value==='admin123'){sessionStorage.sbadm='1';render()}else toast('Invalid credentials')">Sign in</button><p class="mu">Demo login: admin / admin123</p></div>`;
+function adminV(){if(!isAdmin())return `<div class="card full" style="max-width:360px;margin:30px auto"><h3 style="margin-top:0">Superbet Admin</h3><label>Username</label><input id="au"><label>Password</label><input id="ap" type="password"><button class="btn w" onclick="if($('#au').value==='admin'&&$('#ap').value==='admin123'){localStorage.sbadm='1';sessionStorage.sbadm='1';loadCloud();render()}else toast('Invalid credentials')">Sign in</button><p class="mu">Demo login: admin / admin123</p></div>`;
  const dep=db.deposits.reduce((a,d)=>a+d.amt,0),st=db.bets.reduce((a,x)=>a+x.stake,0),pay=db.bets.filter(x=>x.status==='won').reduce((a,x)=>a+x.ret,0);
  const T={overview:`<div class="stats"><div class="card"><span class="mu">Registered users</span><h3>${db.users.length}</h3></div><div class="card"><span class="mu">Agents</span><h3>${db.agents.length}</h3></div><div class="card"><span class="mu">Total deposits</span><h3>${money(dep)}</h3></div><div class="card"><span class="mu">Total stakes</span><h3>${money(st)}</h3></div><div class="card"><span class="mu">Payouts</span><h3>${money(pay)}</h3></div><div class="card"><span class="mu">Total amount made (house)</span><h3>${money(st-pay)}</h3></div></div>
  <div class="card"><b>Latest registrations</b>${tbl(['Name','Email','Joined'],db.users.slice(-5).reverse().map(u=>[e(u.name),e(u.email),u.at]))}</div><div class="card"><b>Latest deposits</b>${tbl(['Ref','User','Amount','Time'],db.deposits.slice(0,5).map(d=>[d.id,uname(d.uid),money(d.amt),d.at]))}</div>`,
@@ -288,7 +288,7 @@ bets:`<div class="card">${tbl(['Ref','User','Legs','Odds','Stake','Return','Stat
  support:`<div class="card">${tbl(['Ref','User','Topic','Message','Status','Time'],(db.support||[]).map(x=>[x.id,e(x.email||uname(x.uid)),e(x.cat),e(x.msg),x.status,x.at]))}</div>`,
  bookings:`<div class="card">${tbl(['Code','Selections','Odds','Created by','Time'],(db.bookings||[]).map(b=>[b.code,(b.legs||[]).length,b.odds,e(b.by||'—'),b.at]))}</div>`,
  matches:`<div class="card"><button class="btn" onclick="settle()">Finish all matches now &amp; settle bets</button><p class="mu">Matches now run automatically (about 30 seconds each) and bets settle on their own. Use this to skip ahead.</p>${tbl(['Match','1','X','2','Result'],[...db.matches].reverse().slice(0,20).map(m=>[e(m.h)+' vs '+e(m.a),m.odds['1'],m.odds.X,m.odds['2'],m.done?m.res.h+':'+m.res.a:'Open']))}</div>`};
- return `<div class="full"><div class="row"><h2 style="margin:0">Admin dashboard</h2><small class="mu">● Live sync ${window.cloudAt?'· updated '+window.cloudAt:''}</small><button class="btn o" onclick="delete sessionStorage.sbadm;render()">Sign out</button></div><nav style="margin:10px 0;overflow-x:auto">${Object.keys(T).map(k=>`<button class="${adminTab===k?'on':''}" onclick="adminTab='${k}';render()">${k[0].toUpperCase()+k.slice(1)}</button>`).join('')}</nav>${T[adminTab]}</div>`}
+ return `<div class="full"><div class="row"><h2 style="margin:0">Admin dashboard</h2><small class="mu">● Live sync ${window.cloudAt?'· updated '+window.cloudAt:''}</small><button class="btn o" onclick="delete sessionStorage.sbadm;localStorage.removeItem('sbadm');render()">Sign out</button></div><nav style="margin:10px 0;overflow-x:auto">${Object.keys(T).map(k=>`<button class="${adminTab===k?'on':''}" onclick="adminTab='${k}';render()">${k[0].toUpperCase()+k.slice(1)}</button>`).join('')}</nav>${T[adminTab]}</div>`}
 
 /* ---------- AGENT (SUB-ADMIN) ---------- */
 let agMode='login';
