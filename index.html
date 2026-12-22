@@ -156,7 +156,17 @@ header{background:#fff!important;border-bottom:1px solid #e5eae6}
 .topm .vs small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .topm .odds{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
 .topm .odds button{min-width:0}
-@media(max-width:480px){.topm>.card{flex-basis:248px!important;width:248px!important;min-width:248px!important;max-width:248px!important}}</style></head><body>
+@media(max-width:480px){.topm>.card{flex-basis:248px!important;width:248px!important;min-width:248px!important;max-width:248px!important}}.accblue{background:linear-gradient(160deg,#1a1fd6,#10129e);color:#fff;margin:-14px -14px 0;padding:22px 18px 20px}
+.accuser{display:flex;align-items:center;gap:14px}.accava{width:64px;height:64px;border-radius:50%;background:#19c37d;display:grid;place-items:center;font-size:30px;font-weight:800;flex:none}
+.accname{font-size:20px;font-weight:700}.accmail{opacity:.75;font-size:14px;margin-top:3px;word-break:break-all}.accgear{margin-left:auto;font-size:26px;cursor:pointer;background:none;border:0;color:#fff}
+.accbal{display:flex;justify-content:space-between;align-items:center;margin:30px 0 16px;font-size:17px}.accbal b{font-size:30px}.acceye{background:rgba(255,255,255,.18);border:0;color:#fff;width:42px;height:42px;border-radius:50%;font-size:19px;cursor:pointer;margin-left:10px}
+.accbtns{display:flex;gap:12px}.accbtns button{flex:1;padding:17px;font:inherit;font-size:17px;font-weight:700;border-radius:8px;cursor:pointer}
+.accdep{background:#fff;color:#1417b8;border:0}.accwd{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.7)}
+.accrow3{display:flex;background:rgba(255,255,255,.1);border-radius:10px;margin-top:18px;overflow:hidden}
+.accrow3 button{flex:1;background:none;border:0;color:#fff;font:inherit;font-size:14px;padding:18px 4px;cursor:pointer}
+.accrow3 button+button{border-left:1px solid rgba(255,255,255,.18)}.accrow3 .ic{display:block;font-size:26px;margin-bottom:8px}
+.accmenu{background:#fff;margin:0 -14px;padding:6px 18px}.accmi{display:flex;align-items:center;gap:18px;padding:21px 2px;border-bottom:1px solid #eee;font-size:17px;cursor:pointer;color:#222}
+.accmi .ic{font-size:24px;width:30px;text-align:center}.accmi .rt{margin-left:auto;color:#777}.accmi .arr{color:#999;font-size:20px}</style></head><body>
 <header id="hd"></header><div id="hero"></div><main id="app"></main><div id="toast"></div><div class="bnav" id="bn"></div>
 <dialog id="dlg"></dialog>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -357,9 +367,47 @@ function scoreSheet(){
  return h;
 }
 function liveV(){return scoreSheet()}
+function infoV(){const p=window.infoPage||'terms';const pages={
+ terms:['Terms & Conditions','By using Superbet you confirm you are 18 or older. Bets are settled on the official result from our feed. A bet cannot be cancelled after kick-off. Cash out values change with the match and may be suspended. We may void a bet placed on an obvious pricing error.'],
+ privacy:['Privacy Policy','We store your name, email, phone number, bets and transactions so your account works across devices. We do not sell your data. Payment details are handled by our payment provider, never stored on this site.'],
+ resp:['Responsible Gaming','Bet only what you can afford to lose. Set a stake limit in Account settings, take breaks, and never chase losses. If betting stops being fun, stop and talk to someone you trust. 18+ only.'],
+ notif:['Notification Center','Win and cash out notifications are '+(user()&&user().notif===false?'OFF':'ON')+'. Change this in Account settings.']};
+ const x=pages[p]||pages.terms;
+ return `<div class="card"><h2 style="margin-top:0">${x[0]}</h2><p style="line-height:1.6">${x[1]}</p><button class="btn o w" onclick="tab='account';render()">Back to Account</button></div>`}
+function txV(){const u=user();if(!u)return '<div class="card">Log in first.</div>';
+ const rows=[...(db.deposits||[]).filter(d=>d.uid===u.id).map(d=>({at:d.at,label:'Deposit · '+d.method,amt:'+'+money(d.amt)})),
+ ...(db.withdrawals||[]).filter(d=>d.uid===u.id).map(d=>({at:d.at,label:'Withdrawal · '+(d.method||'')+' · '+(d.status||'pending'),amt:'-'+money(d.amt)})),
+ ...db.bets.filter(b=>b.uid===u.id).map(b=>({at:b.at,label:'Bet '+b.id+' · '+b.status,amt:(b.status==='won'||b.status==='cashed'?'+'+money(b.ret):'-'+money(b.stake))}))];
+ return `<div class="card"><h2 style="margin-top:0">Transaction Records</h2>${rows.length?rows.map(r=>`<div class="row" style="padding:10px 0;border-bottom:1px solid #eee"><span>${e(r.label)}<br><small class="mu">${e(r.at||'')}</small></span><b>${r.amt}</b></div>`).join(''):'<p class="mu">No transactions yet.</p>'}<button class="btn o w" style="margin-top:12px" onclick="tab='account';render()">Back to Account</button></div>`}
+function favV(){db.favs=db.favs||[];const leagues=Object.keys(LEAGUES);
+ return `<div class="card"><h2 style="margin-top:0">⭐ Favourites (${db.favs.length})</h2><p class="mu">Tap a league to add or remove it.</p>${leagues.map(l=>`<div class="row" style="padding:12px 0;border-bottom:1px solid #eee;cursor:pointer" onclick="db.favs=db.favs.includes('${l}')?db.favs.filter(x=>x!=='${l}'):db.favs.concat('${l}');save();render()"><span>${lgLogo(l,22)} ${l}</span><b style="color:${db.favs.includes(l)?'#f5a623':'#ccc'};font-size:22px">★</b></div>`).join('')}<button class="btn o w" style="margin-top:12px" onclick="tab='account';render()">Back to Account</button></div>`}
 function accountV(){const u=user(),ag='<p class="mu" style="text-align:center"><a href="#agent">Agent login</a></p>';
  if(!u)return `<div class="card" style="text-align:center"><h3 style="margin-top:0">Welcome to Superbet</h3><p class="mu">Log in or create an account to deposit and bet.</p><button class="btn w" onclick="openAuth('login')">Log in</button><div style="height:8px"></div><button class="btn o w" onclick="openAuth('register')">Register</button></div>`+ag;
- return `<div class="card"><b>${e(u.name)}</b><br><small class="mu">${e(u.email)}</small><div class="row" style="margin-top:10px"><span class="mu">Balance</span><b>${money(u.bal)}</b></div></div><div class="card"><button class="btn w" onclick="tab='deposit';render()">Deposit</button><div style="height:8px"></div><button class="btn w" style="background:#b8860b" onclick="tab='withdraw';render()">Withdraw</button><div style="height:8px"></div><button class="btn o w" onclick="tab='settings';render()">⚙️ Account settings</button><div style="height:8px"></div><button class="btn o w" onclick="tab='support';render()">🎧 Customer support</button><div style="height:8px"></div><button class="btn o w" onclick="tab='results';render()">Results</button><div style="height:8px"></div><button class="btn o w" onclick="fbAuth.signOut();db.uid=null;save();tab='matches';render()">Log out</button></div>`+ag}
+ db.favs=db.favs||[];const hide=window.hideBal;
+ const mi=(ic,label,act,rt)=>`<div class="accmi" onclick="${act}"><span class="ic">${ic}</span><span>${label}</span>${rt?`<span class="rt">${rt}</span>`:''}<span class="arr" ${rt?'':'style="margin-left:auto"'}>›</span></div>`;
+ return `<div class="accblue">
+  <div class="accuser"><div class="accava">${e((u.name||u.email||'S').slice(0,1).toUpperCase())}</div>
+  <div><div class="accname">${e(u.name||'')} <span style="opacity:.7">›</span></div><div class="accmail">${e(u.email||'')}</div></div>
+  <button class="accgear" onclick="tab='settings';render();scrollTo(0,0)">⚙️</button></div>
+  <div class="accbal"><span>Total Balance</span><span><b>${hide?'GHS ••••':'GHS '+(+u.bal).toLocaleString([],{minimumFractionDigits:2})}</b><button class="acceye" onclick="window.hideBal=!window.hideBal;render()">${hide?'👁':'🙈'}</button></span></div>
+  <div class="accbtns"><button class="accdep" onclick="tab='deposit';render();scrollTo(0,0)">⊕ Deposit</button><button class="accwd" onclick="tab='withdraw';render();scrollTo(0,0)">⊖ Withdraw</button></div>
+  <div class="accrow3">
+   <button onclick="window.betView='hist';tab='bets';render();scrollTo(0,0)"><span class="ic">🎟</span>Sports Bet History</button>
+   <button onclick="tab='tx';render();scrollTo(0,0)"><span class="ic">🧾</span>Transaction Records</button>
+   <button onclick="tab='fav';render();scrollTo(0,0)"><span class="ic">☆</span>Favourites (${db.favs.length})</button>
+  </div></div>
+ <div class="accmenu">
+  ${mi('🎧','Customer Service',"tab='support';render();scrollTo(0,0)",'In-app')}
+  ${mi('🔔','Notification Center',"window.infoPage='notif';tab='info';render();scrollTo(0,0)")}
+  ${mi('⚙️','Account Settings',"tab='settings';render();scrollTo(0,0)")}
+  ${mi('🔑','Change Password',"tab='settings';render();scrollTo(0,0)")}
+  ${mi('🛡','Responsible Gaming',"window.infoPage='resp';tab='info';render();scrollTo(0,0)")}
+  ${mi('📄','Terms & Conditions',"window.infoPage='terms';tab='info';render();scrollTo(0,0)")}
+  ${mi('🔒','Privacy Policy',"window.infoPage='privacy';tab='info';render();scrollTo(0,0)")}
+  ${mi('🏆','Results',"tab='results';render();scrollTo(0,0)")}
+  <div class="accmi" style="color:#c0392b" onclick="fbAuth.signOut();db.uid=null;save();tab='matches';render()"><span class="ic">↩</span><span>Log out</span></div>
+ </div>`+ag}
+
 const IC={home:'<path d="M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',live:'<circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/>',slip:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',bets:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h3"/>',acc:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'};
 function bnav(){const t=tab,it=(k,ic,l,on,cls)=>`<button class="${on?'on ':''}${cls||''}" onclick="tab='${k}';render();scrollTo(0,0)"><span class="ic"><svg viewBox="0 0 24 24">${IC[ic]}</svg>${k==='slip'&&slip.length?`<i class="bdg">${slip.length}</i>`:''}</span>${l}</button>`;
  return `<button class="helpfab" onclick="tab='support';render();scrollTo(0,0)"><span>Need help?</span>🎧</button>`+it('matches','home','Home',t==='matches')+it('live','live','Live',t==='live')+it('slip','slip','Betslip',t==='slip','mid')+it('bets','bets','My Bets',t==='bets')+it('account','acc','Account',['account','deposit','results','support','settings','withdraw'].includes(t))}
@@ -381,7 +429,7 @@ function render0(){const adm=location.hash==='#admin',agt=location.hash==='#agen
  `<nav>${[['matches','Matches'],['bets','My Bets'],['results','Results']].map(([k,l])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';render()">${l}</button>`).join('')}</nav>`+
  (u?`<span style="flex:1"></span><span class="bal">${money(u.bal)} <button class="btn" style="padding:2px 9px" onclick="tab='deposit';render();scrollTo(0,0)">+</button></span><button class="btn" style="background:#b8860b;padding:6px 12px" onclick="tab='withdraw';render();scrollTo(0,0)">Withdraw</button><button class="btn o lo" onclick="fbAuth.signOut();db.uid=null;save();render()">Log out</button>`:`<button class="btn o" onclick="openAuth('login')">Log in</button><button class="btn" onclick="openAuth('register')">Register</button>`));
  $('#bn').innerHTML=pn?'':bnav();
- $('#app').innerHTML=adm?adminV():agt?agentV():`<section class="${an?'an':''}">${tab==='ticket'?ticketV():tab==='matches'?matchesV():tab==='live'?liveV():tab==='slip'?slipV():tab==='account'?accountV():tab==='support'?supportV():tab==='settings'?settingsV():tab==='results'?resultsV():banner(tab)+(tab==='bets'?betsV():tab==='withdraw'?wdV():depV())}</section><aside>${tab==='slip'?'':slipV()}<div class="warn">Superbet is a demo prototype using virtual credits. 18+ · Gamble responsibly. <a href="#agent">Agents</a></div></aside>`}
+ $('#app').innerHTML=adm?adminV():agt?agentV():`<section class="${an?'an':''}">${tab==='ticket'?ticketV():tab==='matches'?matchesV():tab==='live'?liveV():tab==='slip'?slipV():tab==='account'?accountV():tab==='info'?infoV():tab==='tx'?txV():tab==='fav'?favV():tab==='support'?supportV():tab==='settings'?settingsV():tab==='results'?resultsV():banner(tab)+(tab==='bets'?betsV():tab==='withdraw'?wdV():depV())}</section><aside>${tab==='slip'?'':slipV()}<div class="warn">Superbet is a demo prototype using virtual credits. 18+ · Gamble responsibly. <a href="#agent">Agents</a></div></aside>`}
 function render(){try{renderInner()}catch(err){console.error(err);const a=document.querySelector('#app');if(a)a.innerHTML='<div class="card"><b>Something went wrong loading this page.</b><br><small>'+err.message+'</small><br><button class="btn" onclick="location.reload()">Reload</button></div>'}}function renderInner(){const sv=$('#stake'),keep=sv&&sv.value,foc=sv&&document.activeElement===sv;render0();const s2=$('#stake');if(s2&&keep){s2.value=keep;if($('#pr'))upd();if(foc)s2.focus()}}
 /* Optional: drop in your own licensed logo files, e.g. LOGOS['Arsenal']='logos/arsenal.png'; LGLOGOS['Premier League']='logos/pl.png' */
 const LOGOS={},LGLOGOS={},CC={"Arsenal": ["#ef0107", "#ffffff"], "Man City": ["#6cabdd", "#1c2c5b"], "Liverpool": ["#c8102e", "#f6eb61"], "Chelsea": ["#034694", "#ffffff"], "Tottenham": ["#ffffff", "#132257"], "Man United": ["#da291c", "#fbe122"], "Newcastle": ["#241f20", "#ffffff"], "Aston Villa": ["#670e36", "#95bfe5"], "Real Madrid": ["#ffffff", "#febe10"], "Barcelona": ["#a50044", "#004d98"], "Atletico Madrid": ["#cb3524", "#272e61"], "Sevilla": ["#ffffff", "#d4021d"], "Real Sociedad": ["#0067b1", "#ffffff"], "Villarreal": ["#fbe10f", "#005187"], "Athletic Club": ["#ee2523", "#ffffff"], "Valencia": ["#ffffff", "#f18a00"], "Inter": ["#0068a8", "#111111"], "AC Milan": ["#fb090b", "#111111"], "Juventus": ["#111111", "#ffffff"], "Napoli": ["#12a0d7", "#ffffff"], "Roma": ["#8e1f2f", "#f0bc42"], "Lazio": ["#87d8f7", "#ffffff"], "Atalanta": ["#1e71b8", "#111111"], "Fiorentina": ["#482e92", "#ffffff"], "Bayern Munich": ["#dc052d", "#ffffff"], "Dortmund": ["#fde100", "#111111"], "Leverkusen": ["#e32221", "#111111"], "RB Leipzig": ["#ffffff", "#dd0741"], "Stuttgart": ["#ffffff", "#e32219"], "Frankfurt": ["#e1000f", "#111111"], "Freiburg": ["#111111", "#e2001a"], "Wolfsburg": ["#65b32e", "#ffffff"], "PSG": ["#004170", "#da291c"], "Marseille": ["#2faee0", "#ffffff"], "Monaco": ["#e51d2a", "#ffffff"], "Lyon": ["#ffffff", "#1c3f94"], "Lille": ["#e01e13", "#1b2a5a"], "Nice": ["#111111", "#e2001a"], "Lens": ["#fdd000", "#e2001a"], "Rennes": ["#e13327", "#111111"], "Asante Kotoko": ["#c8102e", "#ffffff"], "Hearts of Oak": ["#f5b301", "#1b4d9c"], "Medeama": ["#fbe122", "#111111"], "Aduana Stars": ["#fcd116", "#006b3f"], "Bibiani Gold Stars": ["#fcd116", "#111111"], "Dreams FC": ["#1a3d8f", "#ffffff"], "Berekum Chelsea": ["#1a3d8f", "#fcd116"], "Samartex": ["#006b3f", "#fcd116"]};
