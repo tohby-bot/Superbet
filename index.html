@@ -173,7 +173,12 @@ header{background:#fff!important;border-bottom:1px solid #e5eae6}
 .mtabs{display:flex;gap:22px;border-bottom:1px solid #e5e8e5;margin-bottom:8px}.mtabs button{background:none;border:0;font:inherit;padding:12px 2px;cursor:pointer;color:#555}.mtabs button.on{color:#009444;font-weight:700;border-bottom:2px solid #009444}
 .mktsec{margin:14px 0}.mktsec h4{margin:0 0 10px;font-size:16px}.mktgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.mktgrid.two{grid-template-columns:1fr 1fr}
 .mktgrid button{background:#edf3ee;border:0;border-radius:6px;padding:14px 10px;font:inherit;cursor:pointer;display:flex;justify-content:space-between;gap:6px}
-.mktgrid button.on{background:#00a651;color:#fff}.mktgrid button b{color:#007a3d}.mktgrid button.on b{color:#fff}table{display:block;overflow-x:auto;white-space:nowrap}td,th{padding:8px}</style></head><body>
+.mktgrid button.on{background:#00a651;color:#fff}.mktgrid button b{color:#007a3d}.mktgrid button.on b{color:#fff}table{display:block;overflow-x:auto;white-space:nowrap}td,th{padding:8px}/* v53 scroll fix */
+.an{animation:none!important}
+.card{transition:none!important}
+body{background:#f7f8f7!important}
+h2.sec{position:static!important;background:transparent!important}
+</style></head><body>
 <header id="hd"></header><div id="hero"></div><main id="app"></main><div id="toast"></div><div class="bnav" id="bn"></div>
 <dialog id="dlg"></dialog>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -242,7 +247,8 @@ function settle(){db.matches.forEach(m=>{if(!m.done){m.ko=Math.min(m.ko,Date.now
 /* ---------- AUTH / DEPOSIT ---------- */
 function openAuth(mode){const d=$('#dlg'),reg=mode==='register';
  d.innerHTML=`<h3 style="margin-top:0">${reg?'Create account':'Log in'}</h3>${reg?'<label>Full name</label><input id="n">':''}<label>Email</label><input id="em" type="email">${reg?'<label>Phone</label><input id="ph" type="tel">':''}<label>Password</label><input id="pw" type="password">${reg?'<label>Referral code (optional)</label><input id="rc" value="'+e(REF)+'" style="text-transform:uppercase">':''}
- <button class="btn w" id="go">${reg?'Register':'Log in'}</button><p class="mu" style="text-align:center"><a href="#" id="sw">${reg?'Have an account? Log in':'New here? Register'}</a></p>`;d.showModal();
+ ${reg?'':'<p style="text-align:right;margin:6px 0"><a href="#" id="forgot" style="color:#0a8f3c;font-weight:700">Forgot password?</a></p>'}<button class="btn w" id="go">${reg?'Register':'Log in'}</button><p class="mu" style="text-align:center"><a href="#" id="sw">${reg?'Have an account? Log in':'New here? Register'}</a></p>`;d.showModal();
+ const fg=$('#forgot');if(fg)fg.onclick=async ev=>{ev.preventDefault();const em=$('#em').value.trim().toLowerCase();if(!em)return toast('Enter your email first, then tap Forgot password');try{await fbAuth.sendPasswordResetEmail(em);toast('Reset link sent to '+em+'. Check inbox and spam')}catch(x){toast('Could not send reset link. Check the email')}};
  $('#sw').onclick=ev=>{ev.preventDefault();openAuth(reg?'login':'register')};
  $('#go').onclick=async()=>{const em=$('#em').value.trim().toLowerCase(),pw=$('#pw').value;if(!em||pw.length<6)return toast('Enter email and a password (6+ chars)');
   try{
@@ -454,7 +460,7 @@ const IC={home:'<path d="M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-
 function bnav(){const t=tab,it=(k,ic,l,on,cls)=>`<button class="${on?'on ':''}${cls||''}" onclick="tab='${k}';render();scrollTo(0,0)"><span class="ic"><svg viewBox="0 0 24 24">${IC[ic]}</svg>${k==='slip'&&slip.length?`<i class="bdg">${slip.length}</i>`:''}</span>${l}</button>`;
  return `<button class="helpfab" onclick="tab='support';render();scrollTo(0,0)"><span>Need help?</span>🎧</button>`+it('matches','home','Home',t==='matches')+it('live','live','Live',t==='live')+it('slip','slip','Betslip',t==='slip','mid')+it('bets','bets','My Bets',t==='bets')+it('account','acc','Account',['account','deposit','results','support','settings','withdraw'].includes(t))}
 let pend=false,lastR=0;
-function softRender(){const y=window.scrollY;render();window.scrollTo(0,y)}
+window._scrollAt=0;addEventListener('scroll',()=>{window._scrollAt=Date.now()},{passive:true});function softRender(){if(Date.now()-window._scrollAt<1500)return;const y=window.scrollY;render();window.scrollTo(0,y)}
 
 /* ---------- AGENT COMMISSION (revenue share) ---------- */
 const rate=()=>+(db.rate==null?65:db.rate);
