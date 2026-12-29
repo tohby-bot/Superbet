@@ -197,9 +197,10 @@ function plan(m,d){const x=Math.random()*100,[a,b]=m.p;let h,aw;if(x<a){h=R(1,4)
  m.res={h,a:aw};m.ev=[...Array(h).fill('h'),...Array(aw).fill('a')].map(s=>({s,t:R(1,90)})).sort((p,q)=>p.t-q.t);m.ko=Date.now()+d;m.end=m.ko+DUR}
 function addOne(lg,d){const t=[...LEAGUES[lg]].sort(()=>Math.random()-.5);let a=R(20,60),b=R(15,30),c=100-a-b;if(c<10){c=10;a-=10}
  const f=p=>+(0.92/(p/100)).toFixed(2),o=+(1.6+Math.random()*.7).toFixed(2),m={id:db.seq++,h:t[0],a:t[1],odds:{'1':f(a),X:f(b),'2':f(c),O:o,U:+(1/(1.08-1/o)).toFixed(2)},p:[a,b,c],done:false,lg};plan(m,d);db.matches.push(m)}
+function ensureTest(){const ko=new Date();ko.setHours(14,0,0,0);const end=new Date();end.setHours(15,40,0,0);const ex=db.matches.find(m=>m.test&&!m.done);if(ex){ex.ko=ko.getTime();ex.end=end.getTime();ex.res={h:2,a:1};ex.ev=[{s:'h',t:18},{s:'a',t:47},{s:'h',t:76}];return}db.matches.unshift({id:db.seq++,test:1,h:'Zariela Eagles',a:'Saltmere Athletics',lg:'Test League',sport:'soccer',odds:{'1':2.10,X:3.20,'2':3.40,O:1.95,U:1.85,'2:1':8.50},p:[45,28,27],done:false,res:{h:2,a:1},ev:[{s:'h',t:18},{s:'a',t:47},{s:'h',t:76}],ko:ko.getTime(),end:end.getTime()})}
 function cdText(m){const n=Date.now();if(m.real)return m.liveText||'';if(m.done)return 'FT '+m.res.h+'-'+m.res.a;if(n<m.ko){const s=Math.ceil((m.ko-n)/1000);return 'Starts in '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
- const t=Math.min(90,Math.max(1,Math.floor((n-m.ko)/DUR*90)));return 'LIVE '+t+"' "+m.ev.filter(x=>x.s==='h'&&x.t<=t).length+'-'+m.ev.filter(x=>x.s==='a'&&x.t<=t).length}
-function tick(){const n=Date.now();let ch=false,urg=false;
+ const t=Math.min(90,Math.max(1,Math.floor((n-m.ko)/((m.end-m.ko)||DUR)*90)));return 'LIVE '+t+"' "+m.ev.filter(x=>x.s==='h'&&x.t<=t).length+'-'+m.ev.filter(x=>x.s==='a'&&x.t<=t).length}
+function tick(){ensureTest();const n=Date.now();let ch=false,urg=false;
  db.matches.forEach(m=>{if(m.real)return;if(!m.done&&n>=m.end){m.done=true;ch=true}if(!m.done&&n>=m.ko&&!m.lv){m.lv=1;ch=true}});
  db.bets.filter(b=>b.status==='open'&&b.legs.every(l=>{const m=db.matches.find(m=>m.id===l.mid);return m&&m.done})).forEach(b=>{
   const ok=b.legs.every(l=>won(l,db.matches.find(m=>m.id===l.mid).res));b.status=ok?'won':'lost';const u=db.users.find(u=>u.id===b.uid);
@@ -576,7 +577,7 @@ async function loadFeedInner(far){
  if(all.length){
   window.realMode=true;window.feedAt=new Date().toLocaleTimeString();window.feedCount=all.length;
   const used=new Set(db.bets.flatMap(b=>b.legs.map(l=>l.mid)));
-  const byId={};db.matches.filter(m=>m.real||used.has(m.id)).forEach(m=>byId[m.id]=m);all.forEach(m=>byId[m.id]=m);db.matches=Object.values(byId).sort((a,b)=>a.ko-b.ko);window.feedCount=db.matches.filter(m=>m.real).length;
+  const byId={};db.matches.filter(m=>m.real||m.test||used.has(m.id)).forEach(m=>byId[m.id]=m);all.forEach(m=>byId[m.id]=m);db.matches=Object.values(byId).sort((a,b)=>a.ko-b.ko);window.feedCount=db.matches.filter(m=>m.real).length;
   save();render();
  }
 }
