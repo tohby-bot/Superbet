@@ -759,7 +759,7 @@ function render0(){const adm=location.hash==='#admin',agt=location.hash==='#agen
  `<nav>${[['matches','Matches'],['bets','My Bets'],['results','Results']].map(([k,l])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';render()">${l}</button>`).join('')}</nav>`+
  (u?`<span style="flex:1"></span>${['account','settings','bets'].includes(tab)?'':`<button aria-label="Search" style="background:none;border:0;font-size:22px;cursor:pointer;color:#14201a;padding:4px" onclick="tab='matches';render();setTimeout(()=>{const q=document.querySelector('input[type=search],.search input,#q');if(q){q.focus();q.scrollIntoView()}},100)"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.12em;flex:none"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></button><span style="display:inline-flex;flex-direction:column;align-items:stretch;gap:6px"><span class="bal">${localStorage.sbHideBal==='1'?'₵ ••••':'₵ '+Number(u.bal).toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2})} <button aria-label="Hide balance" style="background:none;border:0;font-size:17px;cursor:pointer;padding:2px 4px" onclick="localStorage.sbHideBal=localStorage.sbHideBal==='1'?'0':'1';render()">${localStorage.sbHideBal==='1'?'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 8 10 8a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3.5 8 10 8a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/></svg>':'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>'}</button></span></span><button class="btn" style="border-radius:10px;padding:11px 15px;font-size:14px" onclick="tab='deposit';render();scrollTo(0,0)">Deposit</button>`}`:`<button class="btn o" onclick="openAuth('login')">Log in</button><button class="btn" onclick="openAuth('register')">Register</button>`));
  $('#bn').innerHTML=pn?'':bnav();
- $('#app').innerHTML=adm?adminV():agt?agentV():`<section class="${an?'an':''}">${tab==='ticket'?ticketV():tab==='auth'?authV():tab==='league'?leagueV():tab==='casino'?casinoV():tab==='matches'?matchesV():tab==='match'?matchV():tab==='live'?liveV():tab==='slip'?slipV():tab==='account'?accountV():tab==='info'?infoV():tab==='tx'?txV():tab==='fav'?favV():tab==='support'?supportV():tab==='settings'?settingsV():tab==='results'?resultsV():(tab==='bets'?betsV():banner(tab)+(tab==='withdraw'?wdV():depV()))}<div class="warn" style="text-align:center;padding:20px 14px;${tab==='account'?'':'display:none'}"><div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:8px"><span style="width:44px;height:44px;border:3px solid #e02424;border-radius:50%;color:#e02424;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:16px;background:#fff">18+</span><b style="color:#e02424">Age Restriction</b></div><p style="margin:4px 0">You must be <b>18 years or older</b> to register and bet on Superbet.</p><p style="margin:4px 0">Gamble responsibly. Betting can be addictive, please play responsibly.</p><p style="margin:8px 0 0">Superbet v194 · <a href="#agent">Agents</a></p></div></section><aside>${tab==='slip'?'':slipV()}</aside>`}
+ $('#app').innerHTML=adm?adminV():agt?agentV():`<section class="${an?'an':''}">${tab==='ticket'?ticketV():tab==='auth'?authV():tab==='league'?leagueV():tab==='casino'?casinoV():tab==='matches'?matchesV():tab==='match'?matchV():tab==='live'?liveV():tab==='slip'?slipV():tab==='account'?accountV():tab==='info'?infoV():tab==='tx'?txV():tab==='fav'?favV():tab==='support'?supportV():tab==='settings'?settingsV():tab==='results'?resultsV():(tab==='bets'?betsV():banner(tab)+(tab==='withdraw'?wdV():depV()))}<div class="warn" style="text-align:center;padding:20px 14px;${tab==='account'?'':'display:none'}"><div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:8px"><span style="width:44px;height:44px;border:3px solid #e02424;border-radius:50%;color:#e02424;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:16px;background:#fff">18+</span><b style="color:#e02424">Age Restriction</b></div><p style="margin:4px 0">You must be <b>18 years or older</b> to register and bet on Superbet.</p><p style="margin:4px 0">Gamble responsibly. Betting can be addictive, please play responsibly.</p><p style="margin:8px 0 0">Superbet v195 · <a href="#agent">Agents</a></p></div></section><aside>${tab==='slip'?'':slipV()}</aside>`}
 function render(){try{renderInner()}catch(err){console.error(err);const a=document.querySelector('#app');if(a)a.innerHTML='<div class="card"><b>Something went wrong loading this page.</b><br><small>'+err.message+'</small><br><button class="btn" onclick="location.reload()">Reload</button></div>'}}function renderInner(){const sv=$('#stake'),keep=sv&&sv.value,foc=sv&&document.activeElement===sv;render0();const s2=$('#stake');if(s2&&keep){s2.value=keep;if($('#pr'))upd();if(foc)s2.focus()}try{if(tab==='auth'&&$('#go'))bindAuth()}catch(e){}}
 /* Optional: drop in your own licensed logo files, e.g. LOGOS['Arsenal']='logos/arsenal.png'; LGLOGOS['Premier League']='logos/pl.png' */
 const LOGOS={},LGLOGOS={},CC={"Arsenal": ["#ef0107", "#ffffff"], "Man City": ["#6cabdd", "#1c2c5b"], "Liverpool": ["#c8102e", "#f6eb61"], "Chelsea": ["#034694", "#ffffff"], "Tottenham": ["#ffffff", "#132257"], "Man United": ["#da291c", "#fbe122"], "Newcastle": ["#241f20", "#ffffff"], "Aston Villa": ["#670e36", "#95bfe5"], "Real Madrid": ["#ffffff", "#febe10"], "Barcelona": ["#a50044", "#004d98"], "Atletico Madrid": ["#cb3524", "#272e61"], "Sevilla": ["#ffffff", "#d4021d"], "Real Sociedad": ["#0067b1", "#ffffff"], "Villarreal": ["#fbe10f", "#005187"], "Athletic Club": ["#ee2523", "#ffffff"], "Valencia": ["#ffffff", "#f18a00"], "Inter": ["#0068a8", "#111111"], "AC Milan": ["#fb090b", "#111111"], "Juventus": ["#111111", "#ffffff"], "Napoli": ["#12a0d7", "#ffffff"], "Roma": ["#8e1f2f", "#f0bc42"], "Lazio": ["#87d8f7", "#ffffff"], "Atalanta": ["#1e71b8", "#111111"], "Fiorentina": ["#482e92", "#ffffff"], "Bayern Munich": ["#dc052d", "#ffffff"], "Dortmund": ["#fde100", "#111111"], "Leverkusen": ["#e32221", "#111111"], "RB Leipzig": ["#ffffff", "#dd0741"], "Stuttgart": ["#ffffff", "#e32219"], "Frankfurt": ["#e1000f", "#111111"], "Freiburg": ["#111111", "#e2001a"], "Wolfsburg": ["#65b32e", "#ffffff"], "PSG": ["#004170", "#da291c"], "Marseille": ["#2faee0", "#ffffff"], "Monaco": ["#e51d2a", "#ffffff"], "Lyon": ["#ffffff", "#1c3f94"], "Lille": ["#e01e13", "#1b2a5a"], "Nice": ["#111111", "#e2001a"], "Lens": ["#fdd000", "#e2001a"], "Rennes": ["#e13327", "#111111"], "Asante Kotoko": ["#c8102e", "#ffffff"], "Hearts of Oak": ["#f5b301", "#1b4d9c"], "Medeama": ["#fbe122", "#111111"], "Aduana Stars": ["#fcd116", "#006b3f"], "Bibiani Gold Stars": ["#fcd116", "#111111"], "Dreams FC": ["#1a3d8f", "#ffffff"], "Berekum Chelsea": ["#1a3d8f", "#fcd116"], "Samartex": ["#006b3f", "#fcd116"]};
@@ -1902,7 +1902,7 @@ setInterval(codeFabTick,400);
 function closeCodeSheet(){var w=document.getElementById('codeSheetWrap');if(w)w.remove();codeFabTick()}
 function loadCodeFromSheet(code){
  code=(code||'').trim().toUpperCase();if(!code)return;
- closeCodeSheet();tab='slip';render();
+ closeCodeSheet();var fw=document.getElementById('fullSlipWrap');if(fw)fw.remove();if(window.hideMiniSlip)hideMiniSlip();tab='slip';render();
  setTimeout(function(){var i=document.getElementById('bkcode');if(i){i.value=code;loadBooking()}},150);
 }
 </script>
@@ -1983,5 +1983,124 @@ setInterval(function(){
   });
  }
 },400);
+</script>
+<style>
+#miniSlip{position:fixed;left:0;right:0;bottom:64px;z-index:920;background:#fff;box-shadow:0 -6px 24px rgba(0,0,0,.18);border-radius:14px 14px 0 0;padding:12px 16px 0}
+#fullSlipWrap{position:fixed;inset:0;z-index:960;background:rgba(0,0,0,.55);display:flex;align-items:flex-end}
+#fullSlip{background:#fff;width:100%;max-height:88vh;overflow-y:auto}
+</style>
+<script>
+window.sbStake=window.sbStake||1;
+var _toggle=toggle;
+toggle=function(mid,pick){
+ var before=slip.length;
+ _toggle(mid,pick);
+ if(slip.length){window.slipCollapsed=0;showMiniSlip()}
+ else hideMiniSlip();
+};
+function hideMiniSlip(){var m=document.getElementById('miniSlip');if(m)m.remove()}
+function slipOdds(){return slip.reduce(function(a,s){return a*(+s.odds||1.05)},1)}
+function stakeVal(){var i=document.getElementById('miniStake')||document.getElementById('fullStake');return Math.max(0,+(i?i.value:window.sbStake)||0)}
+function placeFromSheet(){
+ var st=stakeVal();window.sbStake=st;
+ var old=document.getElementById('stake');if(old)old.remove();
+ var h=document.createElement('input');h.id='stake';h.type='hidden';h.value=st;document.body.appendChild(h);
+ placeBet();
+ setTimeout(function(){if(!slip.length){hideMiniSlip();var w=document.getElementById('fullSlipWrap');if(w)w.remove()}},400);
+}
+function insufficientHtml(st){
+ var u=user();var bal=u?+u.bal||0:0;
+ if(u&&bal>=st)return '';
+ var need=(st-bal).toFixed(2);
+ return '<div style="color:#e4002b;text-align:right;font-size:14px;margin-top:6px">You need a balance of GHS,'+st.toFixed(2)+' to place this bet. Please deposit an additional GHS,'+need+'<br><a href="#" onclick="hideMiniSlip();var w=document.getElementById(\'fullSlipWrap\');if(w)w.remove();tab=\'deposit\';render();return false" style="color:#009444;font-weight:700;text-decoration:none">Go to Deposit ›</a></div>';
+}
+</script>
+<script>
+function showMiniSlip(){
+ hideMiniSlip();if(!slip.length)return;
+ var s=slip[0],odds=slipOdds(),st=window.sbStake||1,u=user(),bal=u?+u.bal||0:0;
+ var m=db.matches.find(function(x){return x.id==s.mid});
+ var live=m&&isLive(m);
+ var title=slip.length>1?slip.length+' selections':(LBL[s.pick]||s.pick);
+ var d=document.createElement('div');d.id='miniSlip';
+ d.innerHTML='<div style="text-align:right"><span style="cursor:pointer;font-size:20px;color:#555" onclick="window.slipCollapsed=1;hideMiniSlip()">⌄</span></div>'
+ +'<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">⚽ '+title+' <span style="color:#999;font-weight:400">| 1X2</span></b><b style="font-size:18px">'+odds.toFixed(2)+'</b></div>'
+ +'<div style="display:flex;gap:10px;align-items:start;margin-top:6px"><span style="cursor:pointer;color:#888;font-size:18px" onclick="slip=[];localStorage.removeItem(\'sbSlip\');hideMiniSlip();render()">×</span>'
+ +'<div style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(live?'<span style="background:#009444;color:#fff;padding:2px 7px;font-weight:700">Live</span> ':'')+e(s.name)+(slip.length>1?' +'+(slip.length-1)+' more':'')+'</div>'
+ +'<input id="miniStake" type="number" min="0" step="any" value="'+st+'" style="width:92px;box-sizing:border-box;border:1.5px solid #e4002b;border-radius:4px;padding:9px;font:inherit;text-align:right" oninput="window.sbStake=+this.value||0;showMiniSlip();var i=document.getElementById(\'miniStake\');i.focus();i.setSelectionRange(i.value.length,i.value.length)"></div>'
+ +insufficientHtml(st)
+ +'<div style="display:flex;margin:12px -16px 0"><div style="flex:1;background:#232936;color:#fff;padding:14px 16px;display:flex;justify-content:space-between"><span>Pot. Win</span><b>'+(st*odds).toFixed(2)+'</b></div>'
+ +'<button onclick="placeFromSheet()" style="flex:1.3;border:0;font:inherit;font-size:17px;cursor:pointer;background:'+(bal>=st&&st>0?'#009444':'#dfe3e8')+';color:'+(bal>=st&&st>0?'#fff':'#8a8f98')+'">Place Bet<br><small>About to pay '+st.toFixed(2)+'</small></button></div>';
+ document.body.appendChild(d);
+}
+setInterval(function(){
+ var f=document.getElementById('codeFab');if(!f)return;
+ if(slip.length&&window.slipCollapsed&&!document.getElementById('fullSlipWrap')){
+  f.style.borderRadius='50%';f.style.width='66px';f.style.height='66px';
+  f.innerHTML='<b style="font-size:17px">'+slipOdds().toFixed(2)+'</b><span class="bdg">'+slip.length+'</span>';
+  f.onclick=function(){window.slipCollapsed=0;openFullSlip()};
+ }else if(!slip.length&&f.dataset.mode!=='ticket'){
+  f.dataset.mode='ticket';f.style.borderRadius='14px';f.style.width='58px';f.style.height='58px';
+ }
+ if(slip.length)f.dataset.mode='odds';else f.dataset.mode='ticket';
+},400);
+</script>
+<script>
+function bookFromSheet(){
+ if(!slip.length)return toast('Add a selection first');
+ db.bookings=db.bookings||[];
+ var sig=slip.map(function(s){return s.mid+':'+s.pick}).sort().join('|');
+ var bk=db.bookings.find(function(x){return x.sig===sig});
+ if(!bk){var code=Math.random().toString(36).slice(2,8).toUpperCase();
+  bk={id:code,code:code,sig:sig,legs:slip.map(function(s){return{mid:s.mid,pick:s.pick,odds:s.odds,name:s.name}}),odds:+slipOdds().toFixed(2),at:now(),ts:Date.now()};
+  db.bookings.unshift(bk);save();try{cloudSet('bookings',code,bk)}catch(e){}}
+ toast('Booking code: '+bk.code.replace(/^SBK-/,''));
+ if(navigator.clipboard)navigator.clipboard.writeText(bk.code.replace(/^SBK-/,''));
+}
+function openFullSlip(){
+ var old=document.getElementById('fullSlipWrap');if(old)old.remove();
+ hideMiniSlip();
+ var odds=slipOdds(),st=window.sbStake||1,u=user(),bal=u?+u.bal||0:0;
+ var sels=slip.map(function(s,i){
+  var m=db.matches.find(function(x){return x.id==s.mid});
+  return '<div style="padding:14px 16px;border-bottom:1px solid #eee"><div style="display:flex;justify-content:space-between"><b>⚽ '+(LBL[s.pick]||s.pick)+'</b><b>'+(+s.odds).toFixed(2)+'</b></div>'
+  +'<div style="display:flex;gap:10px;margin-top:6px"><span style="cursor:pointer;font-size:18px" onclick="slip.splice('+i+',1);localStorage.sbSlip=JSON.stringify(slip);render();if(slip.length)openFullSlip();else{document.getElementById(\'fullSlipWrap\').remove();openCodeSheet()}">×</span>'
+  +'<div>'+(m&&isLive(m)?'<span style="background:#009444;color:#fff;padding:2px 7px;font-weight:700">Live</span> ':'')+e(s.name)+'<div style="color:#666">1X2</div></div></div></div>';
+ }).join('');
+ var also=db.matches.filter(function(m){return !m.done&&!slip.some(function(s){return s.mid==m.id})}).slice(0,3).map(function(m){
+  ensureOdds(m);
+  return '<div style="flex:0 0 42%;border:1px solid #ddd;border-radius:8px;padding:12px"><b>⚽ Home</b><div style="color:#666">1X2</div><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+e(m.h)+' vs '+e(m.a)+'</div><button onclick="toggle('+m.id+',\'1\');openFullSlip()" style="width:100%;border:0;background:#e7f5ec;color:#0a6b2d;font:inherit;font-weight:800;padding:10px;margin-top:8px;cursor:pointer">'+(+m.odds['1']).toFixed(2)+'</button></div>';
+ }).join('');
+ var sim=window.codeMode==='SIM';
+ var w=document.createElement('div');w.id='fullSlipWrap';
+ w.innerHTML='<div id="fullSlip">'
+ +'<div class="csbar"><span style="background:#009444;border-radius:50%;width:30px;height:30px;line-height:30px;text-align:center;font-weight:800">'+slip.length+'</span>'
+ +'<span style="display:inline-flex;border:1px solid #6b7280;border-radius:999px;overflow:hidden"><button onclick="window.codeMode=\'REAL\';openFullSlip()" style="border:0;padding:7px 16px;font:inherit;font-weight:700;cursor:pointer;background:'+(sim?'transparent':'#009444')+';color:#fff">REAL</button><button onclick="window.codeMode=\'SIM\';openFullSlip()" style="border:0;padding:7px 16px;font:inherit;font-weight:700;cursor:pointer;background:'+(sim?'#ffd400':'transparent')+';color:'+(sim?'#111':'#fff')+'">SIM</button></span>'
+ +'<span style="flex:1;text-align:center;font-size:22px;cursor:pointer" onclick="document.getElementById(\'fullSlipWrap\').remove();window.slipCollapsed=1">⌄</span>'
+ +'<b style="color:#ffd400">GHS '+bal.toFixed(2)+'</b></div>'
+ +'<div style="display:flex;gap:22px;padding:14px 16px;border-bottom:1px solid #eee"><span style="cursor:pointer" onclick="toast(\'My Pins\')">⚲ My Pins</span><span style="cursor:pointer" onclick="toast(\'AutoBet coming soon\')">↻ AutoBet</span>'
+ +'<span style="margin-left:auto;cursor:pointer;font-size:19px" onclick="slip=[];localStorage.removeItem(\'sbSlip\');render();document.getElementById(\'fullSlipWrap\').remove();openCodeSheet()">🗑</span><span style="cursor:pointer;font-size:19px" onclick="toast(\'Betslip settings\')">⚙</span></div>'
+ +sels
+ +'<div style="padding:12px 16px"><b>🔖 People also bet on...</b><div style="display:flex;gap:10px;overflow-x:auto;margin-top:10px">'+also+'</div></div>'
+ +'<div style="padding:6px 16px 16px"><div style="display:flex;justify-content:space-between;align-items:center"><b>Stake</b><span>GHS <input id="fullStake" type="number" min="0" step="any" value="'+st+'" style="width:120px;box-sizing:border-box;border:1.5px solid #e4002b;border-radius:4px;padding:11px;font:inherit;text-align:right" oninput="window.sbStake=+this.value||0;openFullSlip();var i=document.getElementById(\'fullStake\');i.focus();i.setSelectionRange(i.value.length,i.value.length)"></span></div>'
+ +insufficientHtml(st)
+ +'<div style="display:flex;justify-content:space-between;margin:18px 0"><b>Total Stake</b><b>'+st.toFixed(2)+'</b></div>'
+ +'<span style="background:#009444;color:#fff;padding:7px 22px 7px 10px;font-weight:700;clip-path:polygon(0 0,100% 0,88% 100%,0 100%)">Insure ⓘ</span>'
+ +'<div style="color:#aaa;margin:16px 0"><label><input type="checkbox" disabled> 1UP</label> &nbsp; <label><input type="checkbox" disabled> ⚡ EarlyGoals</label></div>'
+ +'<div style="background:#dff3e4;padding:16px;display:flex;justify-content:space-between;font-size:17px"><span>Potential Win</span><b>'+(st*odds).toFixed(2)+'</b></div>'
+ +'<b style="font-size:17px;display:block;margin:22px 0 10px">Please insert booking code ⓘ</b>'
+ +'<div style="display:flex;border:1px solid #c9ced6;border-radius:4px;overflow:hidden"><input id="bkcode3" placeholder="Booking Code" autocomplete="off" style="flex:1;min-width:0;border:0;padding:15px;font:inherit;text-transform:uppercase;outline:none" oninput="var b=document.getElementById(\'bkLoadBtn3\');var on=this.value.trim().length>0;b.disabled=!on;b.style.background=on?\'#009444\':\'#e3e6ea\';b.style.color=on?\'#fff\':\'#8a8f98\'" onkeydown="if(event.key===\'Enter\')loadCodeFromSheet(this.value)">'
+ +'<button id="bkLoadBtn3" disabled onclick="loadCodeFromSheet(document.getElementById(\'bkcode3\').value)" style="border:0;padding:0 28px;font:inherit;background:#e3e6ea;color:#8a8f98;cursor:pointer">Load</button></div>'
+ +'</div>'
+ +'<div style="display:flex;position:sticky;bottom:0"><button onclick="bookFromSheet()" style="flex:1;border:0;background:#0a6b2d;color:#fff;padding:18px;font:inherit;font-size:17px;font-weight:700;cursor:pointer">Book Bet</button>'
+ +'<button onclick="placeFromSheet()" style="flex:1.4;border:0;font:inherit;font-size:17px;cursor:pointer;background:'+(bal>=st&&st>0?'#009444':'#dfe3e8')+';color:'+(bal>=st&&st>0?'#fff':'#8a8f98')+'">Place Bet<br><small>About to pay '+st.toFixed(2)+'</small></button></div>'
+ +'</div>';
+ w.onclick=function(ev){if(ev.target===w){w.remove();window.slipCollapsed=1}};
+ document.body.appendChild(w);
+}
+setInterval(function(){
+ var f=document.getElementById('codeFab');
+ if(f&&!slip.length)f.onclick=openCodeSheet;
+},500);
 </script>
 </body></html>
