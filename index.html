@@ -759,7 +759,7 @@ function render0(){const adm=location.hash==='#admin',agt=location.hash==='#agen
  `<nav>${[['matches','Matches'],['bets','My Bets'],['results','Results']].map(([k,l])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';render()">${l}</button>`).join('')}</nav>`+
  (u?`<span style="flex:1"></span>${['account','settings','bets'].includes(tab)?'':`<button aria-label="Search" style="background:none;border:0;font-size:22px;cursor:pointer;color:#14201a;padding:4px" onclick="tab='matches';render();setTimeout(()=>{const q=document.querySelector('input[type=search],.search input,#q');if(q){q.focus();q.scrollIntoView()}},100)"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.12em;flex:none"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></button><span style="display:inline-flex;flex-direction:column;align-items:stretch;gap:6px"><span class="bal">${localStorage.sbHideBal==='1'?'₵ ••••':'₵ '+Number(u.bal).toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2})} <button aria-label="Hide balance" style="background:none;border:0;font-size:17px;cursor:pointer;padding:2px 4px" onclick="localStorage.sbHideBal=localStorage.sbHideBal==='1'?'0':'1';render()">${localStorage.sbHideBal==='1'?'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 8 10 8a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3.5 8 10 8a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/></svg>':'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>'}</button></span></span><button class="btn" style="border-radius:10px;padding:11px 15px;font-size:14px" onclick="tab='deposit';render();scrollTo(0,0)">Deposit</button>`}`:`<button class="btn o" onclick="openAuth('login')">Log in</button><button class="btn" onclick="openAuth('register')">Register</button>`));
  $('#bn').innerHTML=pn?'':bnav();
- $('#app').innerHTML=adm?adminV():agt?agentV():`<section class="${an?'an':''}">${tab==='ticket'?ticketV():tab==='auth'?authV():tab==='league'?leagueV():tab==='casino'?casinoV():tab==='matches'?matchesV():tab==='match'?matchV():tab==='live'?liveV():tab==='slip'?slipV():tab==='account'?accountV():tab==='info'?infoV():tab==='tx'?txV():tab==='fav'?favV():tab==='support'?supportV():tab==='settings'?settingsV():tab==='results'?resultsV():(tab==='bets'?betsV():banner(tab)+(tab==='withdraw'?wdV():depV()))}<div class="warn" style="text-align:center;padding:20px 14px;${tab==='account'?'':'display:none'}"><div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:8px"><span style="width:44px;height:44px;border:3px solid #e02424;border-radius:50%;color:#e02424;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:16px;background:#fff">18+</span><b style="color:#e02424">Age Restriction</b></div><p style="margin:4px 0">You must be <b>18 years or older</b> to register and bet on Superbet.</p><p style="margin:4px 0">Gamble responsibly. Betting can be addictive, please play responsibly.</p><p style="margin:8px 0 0">Superbet v195 · <a href="#agent">Agents</a></p></div></section><aside>${tab==='slip'?'':slipV()}</aside>`}
+ $('#app').innerHTML=adm?adminV():agt?agentV():`<section class="${an?'an':''}">${tab==='ticket'?ticketV():tab==='auth'?authV():tab==='league'?leagueV():tab==='casino'?casinoV():tab==='matches'?matchesV():tab==='match'?matchV():tab==='live'?liveV():tab==='slip'?slipV():tab==='account'?accountV():tab==='info'?infoV():tab==='tx'?txV():tab==='fav'?favV():tab==='support'?supportV():tab==='settings'?settingsV():tab==='results'?resultsV():(tab==='bets'?betsV():banner(tab)+(tab==='withdraw'?wdV():depV()))}<div class="warn" style="text-align:center;padding:20px 14px;${tab==='account'?'':'display:none'}"><div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:8px"><span style="width:44px;height:44px;border:3px solid #e02424;border-radius:50%;color:#e02424;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:16px;background:#fff">18+</span><b style="color:#e02424">Age Restriction</b></div><p style="margin:4px 0">You must be <b>18 years or older</b> to register and bet on Superbet.</p><p style="margin:4px 0">Gamble responsibly. Betting can be addictive, please play responsibly.</p><p style="margin:8px 0 0">Superbet v197 · <a href="#agent">Agents</a></p></div></section><aside>${tab==='slip'?'':slipV()}</aside>`}
 function render(){try{renderInner()}catch(err){console.error(err);const a=document.querySelector('#app');if(a)a.innerHTML='<div class="card"><b>Something went wrong loading this page.</b><br><small>'+err.message+'</small><br><button class="btn" onclick="location.reload()">Reload</button></div>'}}function renderInner(){const sv=$('#stake'),keep=sv&&sv.value,foc=sv&&document.activeElement===sv;render0();const s2=$('#stake');if(s2&&keep){s2.value=keep;if($('#pr'))upd();if(foc)s2.focus()}try{if(tab==='auth'&&$('#go'))bindAuth()}catch(e){}}
 /* Optional: drop in your own licensed logo files, e.g. LOGOS['Arsenal']='logos/arsenal.png'; LGLOGOS['Premier League']='logos/pl.png' */
 const LOGOS={},LGLOGOS={},CC={"Arsenal": ["#ef0107", "#ffffff"], "Man City": ["#6cabdd", "#1c2c5b"], "Liverpool": ["#c8102e", "#f6eb61"], "Chelsea": ["#034694", "#ffffff"], "Tottenham": ["#ffffff", "#132257"], "Man United": ["#da291c", "#fbe122"], "Newcastle": ["#241f20", "#ffffff"], "Aston Villa": ["#670e36", "#95bfe5"], "Real Madrid": ["#ffffff", "#febe10"], "Barcelona": ["#a50044", "#004d98"], "Atletico Madrid": ["#cb3524", "#272e61"], "Sevilla": ["#ffffff", "#d4021d"], "Real Sociedad": ["#0067b1", "#ffffff"], "Villarreal": ["#fbe10f", "#005187"], "Athletic Club": ["#ee2523", "#ffffff"], "Valencia": ["#ffffff", "#f18a00"], "Inter": ["#0068a8", "#111111"], "AC Milan": ["#fb090b", "#111111"], "Juventus": ["#111111", "#ffffff"], "Napoli": ["#12a0d7", "#ffffff"], "Roma": ["#8e1f2f", "#f0bc42"], "Lazio": ["#87d8f7", "#ffffff"], "Atalanta": ["#1e71b8", "#111111"], "Fiorentina": ["#482e92", "#ffffff"], "Bayern Munich": ["#dc052d", "#ffffff"], "Dortmund": ["#fde100", "#111111"], "Leverkusen": ["#e32221", "#111111"], "RB Leipzig": ["#ffffff", "#dd0741"], "Stuttgart": ["#ffffff", "#e32219"], "Frankfurt": ["#e1000f", "#111111"], "Freiburg": ["#111111", "#e2001a"], "Wolfsburg": ["#65b32e", "#ffffff"], "PSG": ["#004170", "#da291c"], "Marseille": ["#2faee0", "#ffffff"], "Monaco": ["#e51d2a", "#ffffff"], "Lyon": ["#ffffff", "#1c3f94"], "Lille": ["#e01e13", "#1b2a5a"], "Nice": ["#111111", "#e2001a"], "Lens": ["#fdd000", "#e2001a"], "Rennes": ["#e13327", "#111111"], "Asante Kotoko": ["#c8102e", "#ffffff"], "Hearts of Oak": ["#f5b301", "#1b4d9c"], "Medeama": ["#fbe122", "#111111"], "Aduana Stars": ["#fcd116", "#006b3f"], "Bibiani Gold Stars": ["#fcd116", "#111111"], "Dreams FC": ["#1a3d8f", "#ffffff"], "Berekum Chelsea": ["#1a3d8f", "#fcd116"], "Samartex": ["#006b3f", "#fcd116"]};
@@ -902,7 +902,7 @@ loadCloud();setInterval(loadCloud,60000);
 try{fbDb.collection('settings').doc('main').onSnapshot(d=>{try{if(d.exists){const s=d.data();let ch=false;if(s.rate!=null&&+s.rate!==db.rate){db.rate=+s.rate;ch=true}if(s.settings){db.settings=Object.assign({},db.settings||{},s.settings);ch=true}if(ch){save();if(!noRender())softRender()}}}catch(e){}})}catch(e){}
 ['bets','deposits','withdrawals','support','bookings','agents','workers'].forEach(c=>{try{fbDb.collection(c).onSnapshot(snap=>{const rows=snap.docs.map(d=>({id:d.id,...d.data()}));if(!rows.length){if(['bets','deposits','withdrawals','bookings'].includes(c)){db[c]=[];try{localStorage.superbet=JSON.stringify(db)}catch(x){}}return}mergeRows(c,rows);const me=db.users.find(x=>x.id===db.uid);if(me)window._syncedBal=+me.bal||0;try{localStorage.superbet=JSON.stringify(db)}catch(x){}window.cloudAt=new Date().toLocaleTimeString();if(!window._syncT){window._syncT=setTimeout(()=>{window._syncT=null;softRender()},400)}},err=>{window.cloudErr=c+': '+err.message;softRender()})}catch(x){window.cloudErr=x.message}});
 loadFeed(true);setInterval(()=>loadFeed(false),120000);setInterval(()=>loadFeed(true),1800000);
-buildHero();fbAuth.onAuthStateChanged(async fu=>{if(!fu)return;try{const doc=await fbDb.collection('users').doc(fu.uid).get();const data=doc.exists?doc.data():{};let u=db.users.find(x=>x.id===fu.uid);if(!u){u={id:fu.uid,name:data.name||fu.email,email:fu.email,phone:data.phone||'',bal:+data.bal||0,at:now(),ref:data.ref||''};db.users.push(u)}else{u.bal=+data.bal||0;u.name=data.name||u.name}db.uid=fu.uid;window._syncedBal=+data.bal||0;try{localStorage.superbet=JSON.stringify(db)}catch(x){}render();
+buildHero();fbAuth.onAuthStateChanged(async fu=>{if(!fu)return;try{const doc=await fbDb.collection('users').doc(fu.uid).get();const data=doc.exists?doc.data():{};let u=db.users.find(x=>x.id===fu.uid);if(!u){u={id:fu.uid,name:data.name||fu.email,email:fu.email,phone:data.phone||'',bal:+data.bal||0,at:now(),ref:data.ref||''};db.users.push(u)}else{if(data.bal!=null)u.bal=+data.bal;u.name=data.name||u.name}db.uid=fu.uid;window._syncedBal=data.bal!=null?+data.bal:(+u.bal||0);try{localStorage.superbet=JSON.stringify(db)}catch(x){}render();
  if(window._balWatch!==fu.uid){window._balWatch=fu.uid;fbDb.collection('users').doc(fu.uid).onSnapshot(doc=>{if(!doc.exists)return;const d=doc.data(),me=db.users.find(x=>x.id===fu.uid);if(!me)return;let ch=false;if(d.bal!=null&&+d.bal!==+me.bal){me.bal=+d.bal;window._syncedBal=+d.bal;ch=true}if(d.name&&d.name!==me.name){me.name=d.name;ch=true}if(d.phone!=null&&d.phone!==me.phone){me.phone=d.phone;ch=true}if(ch){try{localStorage.superbet=JSON.stringify(db)}catch(x){}softRender()}},()=>{})}
  }catch(x){}});addEventListener('hashchange',render);addEventListener('storage',ev=>{if(ev.key!=='superbet'||!ev.newValue)return;try{const uid=db.uid,aid=db.aid;db=JSON.parse(ev.newValue);db.uid=uid;db.aid=aid;db.agents=db.agents||[];if(!noRender())softRender()}catch(x){}});render();tick();setInterval(tick,15000);
 
@@ -1910,7 +1910,7 @@ function loadCodeFromSheet(code){
 function openCodeSheet(){
  closeCodeSheet();
  var n=(typeof slip!=='undefined'?slip.length:0);
- var rec=(db.bookings||[]).slice(0,2);
+ var rec=recBookings();
  var recHtml=rec.map(function(bk){
   var code=(bk.code||bk.id||'').replace(/^SBK-/,'');
   var legs=(bk.legs||[]).slice(0,3).map(function(l){
@@ -2009,7 +2009,7 @@ function placeFromSheet(){
  setTimeout(function(){if(!slip.length){hideMiniSlip();var w=document.getElementById('fullSlipWrap');if(w)w.remove()}},400);
 }
 function insufficientHtml(st){
- var u=user();var bal=u?+u.bal||0:0;
+ var u=user();var bal=window.realBal?realBal():(u?+u.bal||0:0);
  if(u&&bal>=st)return '';
  var need=(st-bal).toFixed(2);
  return '<div style="color:#e4002b;text-align:right;font-size:14px;margin-top:6px">You need a balance of GHS,'+st.toFixed(2)+' to place this bet. Please deposit an additional GHS,'+need+'<br><a href="#" onclick="hideMiniSlip();var w=document.getElementById(\'fullSlipWrap\');if(w)w.remove();tab=\'deposit\';render();return false" style="color:#009444;font-weight:700;text-decoration:none">Go to Deposit ›</a></div>';
@@ -2018,7 +2018,7 @@ function insufficientHtml(st){
 <script>
 function showMiniSlip(){
  hideMiniSlip();if(!slip.length)return;
- var s=slip[0],odds=slipOdds(),st=window.sbStake||1,u=user(),bal=u?+u.bal||0:0;
+ var s=slip[0],odds=slipOdds(),st=window.sbStake||1,u=user(),bal=window.realBal?realBal():(u?+u.bal||0:0);
  var m=db.matches.find(function(x){return x.id==s.mid});
  var live=m&&isLive(m);
  var title=slip.length>1?slip.length+' selections':(LBL[s.pick]||s.pick);
@@ -2060,7 +2060,7 @@ function bookFromSheet(){
 function openFullSlip(){
  var old=document.getElementById('fullSlipWrap');if(old)old.remove();
  hideMiniSlip();
- var odds=slipOdds(),st=window.sbStake||1,u=user(),bal=u?+u.bal||0:0;
+ var odds=slipOdds(),st=window.sbStake||1,u=user(),bal=window.realBal?realBal():(u?+u.bal||0:0);
  var sels=slip.map(function(s,i){
   var m=db.matches.find(function(x){return x.id==s.mid});
   return '<div style="padding:14px 16px;border-bottom:1px solid #eee"><div style="display:flex;justify-content:space-between"><b>⚽ '+(LBL[s.pick]||s.pick)+'</b><b>'+(+s.odds).toFixed(2)+'</b></div>'
@@ -2102,5 +2102,119 @@ setInterval(function(){
  var f=document.getElementById('codeFab');
  if(f&&!slip.length)f.onclick=openCodeSheet;
 },500);
+</script>
+<script>
+function recBookings(){
+ db.bookings=db.bookings||[];
+ var ok=db.bookings.filter(function(bk){
+  return (bk.legs||[]).length&&(bk.legs||[]).every(function(l){
+   var m=db.matches.find(function(x){return x.id==l.mid});
+   return m&&!m.done&&m.ko>Date.now()-6e5;
+  });
+ });
+ if(ok.length>=2)return ok.slice(0,2);
+ var up=db.matches.filter(function(m){return !m.done&&m.ko>Date.now()+18e5}).sort(function(a,b){return a.ko-b.ko});
+ function make(n,off){
+  var legs=up.slice(off,off+n).map(function(m,i){ensureOdds(m);var p=['1','X','2'][i%3];return{mid:m.id,pick:p,odds:+m.odds[p],name:m.h+' vs '+m.a}});
+  if(legs.length<n)return null;
+  var sig=legs.map(function(l){return l.mid+':'+l.pick}).sort().join('|');
+  var bk=db.bookings.find(function(x){return x.sig===sig});
+  if(!bk){var code=Math.random().toString(36).slice(2,8).toUpperCase();
+   bk={id:code,code:code,sig:sig,legs:legs,odds:+legs.reduce(function(a,l){return a*l.odds},1).toFixed(2),at:now(),ts:Date.now()};
+   db.bookings.unshift(bk);save();try{cloudSet('bookings',code,bk)}catch(e){}}
+  return bk;
+ }
+ var out=ok.slice();
+ [make(3,0),make(5,3)].forEach(function(b){if(b&&out.length<2&&!out.includes(b))out.push(b)});
+ return out.slice(0,2);
+}
+</script>
+<script>
+function bookingCardHtml(bk){
+ var code=(bk.code||bk.id).replace(/^SBK-/,'');
+ var link=location.origin+location.pathname+'#code='+code;
+ var txt='My Superbet booking code: '+code;
+ return '<div style="border:1px solid #e3e6ea;border-radius:14px;padding:16px;margin-top:14px;background:#fff">'
+ +'<div style="display:flex;gap:16px;align-items:start"><div style="flex:0 0 42%;border:1px solid #dfe8e2;border-radius:10px;overflow:hidden"><div style="background:#0a6b2d;color:#fff;padding:10px;font-weight:900">SUPERBET <small>Betslip</small></div>'
+ +'<div style="padding:12px"><div style="color:#666">Booking Code</div><div style="color:#0a6b2d;font-size:26px;font-weight:900">'+code+'</div>'
+ +'<div style="display:flex;justify-content:space-between;margin-top:8px"><span>Odds</span><b>'+(+bk.odds).toFixed(2)+'</b></div>'
+ +'<div style="display:flex;justify-content:space-between"><span>Selections</span><b>'+bk.legs.length+'</b></div>'
+ +(window.sbShowName&&user()?'<div style="color:#666;margin-top:8px">'+e(user().name||user().email||'')+'</div>':'')
+ +'</div></div>'
+ +'<div style="flex:1"><div style="color:#444">Booking Code</div><div style="font-size:34px;font-weight:900">'+code+' <span style="cursor:pointer;color:#0a6b2d;font-size:20px" onclick="copyBooking(\''+code+'\')">⧉</span></div>'
+ +'<div style="color:#0a6b2d;font-weight:700;cursor:pointer" onclick="loadCodeFromSheet(\''+code+'\')">Load Code</div>'
+ +'<div style="color:#999;margin-top:8px">'+new Date(bk.ts||Date.now()).toLocaleString()+'</div></div></div>'
+ +'<div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #eee;margin-top:16px;padding-top:16px"><span>Display user name in booking image</span>'
+ +'<input type="checkbox" '+(window.sbShowName?'checked':'')+' onchange="window.sbShowName=this.checked;showBookingCard(\''+code+'\')" style="width:52px;height:30px;accent-color:#0a6b2d"></div>'
+ +'<div style="display:flex;gap:18px;overflow-x:auto;text-align:center;margin-top:16px">'
+ +[['↓','Save Image',"saveBookingImage('"+code+"')"],['🔗','Copy Link',"copyBookingLink('"+code+"')"],['X','X',"window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent('"+txt+"'))"],['✈','Telegram',"window.open('https://t.me/share/url?url='+encodeURIComponent('"+link+"')+'&text='+encodeURIComponent('"+txt+"'))"],['✆','WhatsApp',"window.open('https://wa.me/?text='+encodeURIComponent('"+txt+" "+link+"'))"]].map(function(x){
+   return '<div style="flex:none;cursor:pointer" onclick="'+x[2]+'"><div style="width:62px;height:62px;border-radius:50%;background:'+(x[1]==='Telegram'?'#229ed9':x[1]==='WhatsApp'?'#25d366':x[1]==='X'?'#000':'#5b6b62')+';color:#fff;font-size:26px;line-height:62px">'+x[0]+'</div><div style="margin-top:6px">'+x[1]+'</div></div>';
+  }).join('')
+ +'</div></div>';
+}
+function showBookingCard(code){
+ var bk=(db.bookings||[]).find(function(x){return (x.code||x.id).replace(/^SBK-/,'')===code});
+ var host=document.getElementById('bookCardHost');if(!bk||!host)return;
+ host.innerHTML=bookingCardHtml(bk);
+}
+function copyBookingLink(code){
+ var link=location.origin+location.pathname+'#code='+code;
+ if(navigator.clipboard)navigator.clipboard.writeText(link);
+ toast('Link copied');
+}
+function saveBookingImage(code){
+ var bk=(db.bookings||[]).find(function(x){return (x.code||x.id).replace(/^SBK-/,'')===code});if(!bk)return;
+ var c=document.createElement('canvas');c.width=800;c.height=520;var x=c.getContext('2d');
+ x.fillStyle='#fff';x.fillRect(0,0,800,520);
+ x.fillStyle='#0a6b2d';x.fillRect(0,0,800,110);
+ x.fillStyle='#fff';x.font='900 52px Arial';x.fillText('SUPERBET Betslip',40,72);
+ x.fillStyle='#666';x.font='34px Arial';x.fillText('Booking Code',40,190);
+ x.fillStyle='#0a6b2d';x.font='900 96px Arial';x.fillText(code,40,300);
+ x.fillStyle='#111';x.font='38px Arial';
+ x.fillText('Odds: '+(+bk.odds).toFixed(2),40,390);
+ x.fillText('Selections: '+bk.legs.length,40,455);
+ if(window.sbShowName&&user())x.fillText(user().name||user().email||'',420,455);
+ var a=document.createElement('a');a.download='superbet-'+code+'.png';a.href=c.toDataURL('image/png');a.click();
+ toast('Image saved');
+}
+var _bookFromSheet=bookFromSheet;
+bookFromSheet=function(){
+ _bookFromSheet();
+ var sig=slip.map(function(s){return s.mid+':'+s.pick}).sort().join('|');
+ var bk=(db.bookings||[]).find(function(x){return x.sig===sig});
+ if(bk)showBookingCard((bk.code||bk.id).replace(/^SBK-/,''));
+};
+setInterval(function(){
+ var fs=document.getElementById('fullSlip');
+ if(fs&&!document.getElementById('createBkBtn')){
+  var host=document.createElement('div');host.style.padding='0 16px 16px';
+  host.innerHTML='<button id="createBkBtn" onclick="bookFromSheet()" style="width:100%;background:#fff;border:1.5px solid #0a6b2d;color:#0a6b2d;border-radius:8px;padding:15px;font:inherit;font-size:16px;font-weight:700;cursor:pointer">🎟 Create booking code</button><div id="bookCardHost"></div>';
+  var bar=fs.lastElementChild;fs.insertBefore(host,bar);
+ }
+},500);
+</script>
+<script>
+function realBal(){
+ var u=user();if(!u)return 0;
+ var vals=[+u.bal||0,+window._syncedBal||0];
+ (db.users||[]).forEach(function(x){
+  if(x===u)return;
+  var same=(u.email&&x.email&&x.email.toLowerCase()===u.email.toLowerCase())||(u.phone&&x.phone&&x.phone===u.phone);
+  if(same)vals.push(+x.bal||0);
+ });
+ var bal=Math.max.apply(null,vals);
+ if(bal>0&&(+u.bal||0)!==bal){
+  u.bal=bal;
+  try{localStorage.superbet=JSON.stringify(db)}catch(e){}
+  try{cloudSet('users',u.id,{bal:bal})}catch(e){}
+ }
+ return bal;
+}
+setInterval(function(){
+ var bal=realBal();
+ document.querySelectorAll('#codeSheet .csbar b,#fullSlip .csbar b').forEach(function(el){
+  el.textContent='GHS '+bal.toFixed(2);
+ });
+},400);
 </script>
 </body></html>
